@@ -61,11 +61,32 @@ function counterScript() {
   };
 }
 
+// The parry frame: Tide raises her block a blink before Ember's kick
+// lands — PARRY! in gold, a burst, and Ember staggering back.
+function parryScript() {
+  return (f) => {
+    const i1 = blank();
+    const i2 = blank();
+    if (f < 70) { i1.right = true; i2.left = true; }
+    else if (f === 80) i1.kick = true;
+    else if (f >= 85) i2.block = true;
+    return [i1, i2];
+  };
+}
+
 export function stageShot(name, match) {
   if (name === 'fight') {
     startMatch(match);
     stepFrames(match, MATCH.introFrames, null);
     stepFrames(match, FIGHT_FREEZE_FIGHT_FRAMES, fightScript);
+    return;
+  }
+  if (name === 'parry') {
+    startMatch(match);
+    stepFrames(match, MATCH.introFrames, null);
+    // Freeze three frames after the parry lands: the shout, the gold
+    // burst and Ember staggering are all still on screen.
+    stepFrames(match, 94, parryScript());
     return;
   }
   if (name === 'counter') {
