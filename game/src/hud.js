@@ -6,7 +6,7 @@ import { VIEW } from './config.js';
 const BAR_W = 480;
 const BAR_H = 26;
 
-function bar(ctx, x, y, w, h, frac, chipFrac, color, flip) {
+function bar(ctx, x, y, w, h, frac, chipFrac, color, flip, dangerPulse) {
   ctx.save();
   ctx.translate(x, y);
   if (flip) ctx.scale(-1, 1);
@@ -28,6 +28,14 @@ function bar(ctx, x, y, w, h, frac, chipFrac, color, flip) {
   grad.addColorStop(1, '#ffffff');
   ctx.fillStyle = grad;
   ctx.fillRect(3, 3, Math.max(0, (w - 6) * frac), h - 6);
+  // Low health: the remaining bar pulses red so the danger reads at a glance.
+  if (dangerPulse > 0 && frac > 0) {
+    ctx.fillStyle = `rgba(255, 60, 60, ${0.35 * dangerPulse})`;
+    ctx.fillRect(3, 3, Math.max(0, (w - 6) * frac), h - 6);
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = `rgba(255, 60, 60, ${0.4 + 0.6 * dangerPulse})`;
+    ctx.strokeRect(0, 0, w, h);
+  }
   ctx.restore();
 }
 
@@ -43,7 +51,7 @@ function pips(ctx, cx, y, wins, color) {
   }
 }
 
-function meter(ctx, x, y, w, frac, color, flip) {
+function meter(ctx, x, y, w, frac, color, flip, readyPulse) {
   ctx.save();
   ctx.translate(x, y);
   if (flip) ctx.scale(-1, 1);
@@ -55,6 +63,12 @@ function meter(ctx, x, y, w, frac, color, flip) {
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(w * 0.3, 0, 2, 12);
   }
+  // A full meter flashes gold: the super fireball is ready.
+  if (readyPulse > 0) {
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = `rgba(255, 210, 62, ${0.35 + 0.65 * readyPulse})`;
+    ctx.strokeRect(-1, -1, w + 2, 14);
+  }
   ctx.restore();
 }
 
@@ -63,9 +77,11 @@ export function drawHud(ctx, match) {
   const leftX = 40;
   const rightX = VIEW.width - 40;
 
-  // Health bars.
-  bar(ctx, leftX, 30, BAR_W, BAR_H, p1.hp / 100, p1.chip / 100, '#ff5340', false);
-  bar(ctx, rightX - BAR_W, 30, BAR_W, BAR_H, p2.hp / 100, p2.chip / 100, '#38b6ff', true);
+  // Health bars. Low health pulses red.
+  const danger1 = p1.hp <= 25 ? 0.5 + 0.5 * Math.sin(match.time * 0.25) : 0;
+  const danger2 = p2.hp <= 25 ? 0.5 + 0.5 * Math.sin(match.time * 0.25) : 0;
+  bar(ctx, leftX, 30, BAR_W, BAR_H, p1.hp / 100, p1.chip / 100, '#ff5340', false, danger1);
+  bar(ctx, rightX - BAR_W, 30, BAR_W, BAR_H, p2.hp / 100, p2.chip / 100, '#38b6ff', true, danger2);
 
   // Names and round pips.
   ctx.font = 'bold 24px "Trebuchet MS", sans-serif';
@@ -95,15 +111,25 @@ export function drawHud(ctx, match) {
   ctx.fillStyle = match.timeLeft <= 10 ? '#ff5340' : '#ffffff';
   ctx.fillText(String(Math.max(0, Math.ceil(match.timeLeft))), cx, 64);
 
-  // Super meters, bottom corners.
+  // Super meters, bottom corners. A full meter flashes gold: READY!
+  const ready1 = p1.meter >= 100 ? 0.5 + 0.5 * Math.sin(match.time * 0.3) : 0;
+  const ready2 = p2.meter >= 100 ? 0.5 + 0.5 * Math.sin(match.time * 0.3) : 0;
   ctx.font = 'bold 15px "Trebuchet MS", sans-serif';
   ctx.textAlign = 'left';
   ctx.fillStyle = '#ffe9a8';
   ctx.fillText('SUPER  [H]', leftX, VIEW.height - 34);
-  meter(ctx, leftX, VIEW.height - 26, 260, p1.meter / 100, '#ff9a3c', false);
+  if (ready1 > 0) {
+    ctx.fillStyle = `rgba(255, 210, 62, ${0.55 + 0.45 * ready1})`;
+    ctx.fillText('READY!', leftX + 96, VIEW.height - 34);
+  }
+  meter(ctx, leftX, VIEW.height - 26, 260, p1.meter / 100, '#ff9a3c', false, ready1);
   ctx.textAlign = 'right';
   ctx.fillText('[ / ]  SUPER', rightX, VIEW.height - 34);
-  meter(ctx, rightX - 260, VIEW.height - 26, 260, p2.meter / 100, '#3fa9f5', false);
+  if (ready2 > 0) {
+    ctx.fillStyle = `rgba(255, 210, 62, ${0.55 + 0.45 * ready2})`;
+    ctx.fillText('READY!', rightX - 96, VIEW.height - 34);
+  }
+  meter(ctx, rightX - 260, VIEW.height - 26, 260, p2.meter / 100, '#3fa9f5', false, ready2);
 
   // Controls reminder, small, on the title screen only.
   if (match.phase === 'title') {
