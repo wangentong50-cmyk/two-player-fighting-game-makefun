@@ -36,6 +36,15 @@ export const MOVES = {
 // attack. Reading the opponent pays: more damage, longer freeze, a shout.
 export const COUNTER = { damageMul: 1.5, hitstopBonus: 3, sparkBonus: 10 };
 
+// Parry: a block raised just as the blow lands turns it aside clean —
+// no chip damage, the attacker staggers, and the defender gains meter.
+// Timing the block pays, not just holding it down.
+export const PARRY = { window: 8, stun: 20, meterGain: 15 };
+
+// Combo: blows landed in quick succession count up; the count breaks
+// when the fighter takes a hit or stops landing blows for a while.
+export const COMBO_WINDOW = 90;
+
 // A full meter turns the next fireball into an inferno bolt: bigger, hotter,
 // worth the wait. It spends the whole meter, so it is a commitment.
 export const SUPER_BOLT = { damage: 14, radius: 22, speed: 9, cost: 100, color: '#ffd23e', core: '#fff3c4' };
