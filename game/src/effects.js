@@ -10,6 +10,7 @@ export class Effects {
     this.texts = [];
     this.shakeAmount = 0;
     this.hitstopFrames = 0;
+    this.flashValue = 0;
   }
 
   spark(x, y, color, count) {
@@ -62,9 +63,12 @@ export class Effects {
 
   shake(amount) { this.shakeAmount = Math.max(this.shakeAmount, amount); }
   hitstop(frames) { this.hitstopFrames = Math.max(this.hitstopFrames, frames); }
+  // A KO whites the screen out for a blink, then it fades.
+  flash() { this.flashValue = 1; }
 
   update() {
     if (this.hitstopFrames > 0) this.hitstopFrames -= 1;
+    if (this.flashValue > 0) this.flashValue = Math.max(0, this.flashValue - 0.05);
     for (let i = this.particles.length - 1; i >= 0; i -= 1) {
       const p = this.particles[i];
       p.life -= 1;
