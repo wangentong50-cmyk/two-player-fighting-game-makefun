@@ -1,7 +1,7 @@
 // One fighter: its state machine (idle, walk, jump, attack, block, hit, KO),
 // its physics, its moves, and its procedurally drawn body. Two fighters share
 // this class; their palettes and silhouettes come from config.js.
-import { ARENA, BOLT, COUNTER, FIGHTERS, GROUND_Y, MOVES, PHYSICS, SUPER_BOLT } from './config.js';
+import { ARENA, BOLT, COMBO_WINDOW, COUNTER, FIGHTERS, GROUND_Y, MOVES, PARRY, PHYSICS, SUPER_BOLT } from './config.js';
 
 const BODY_H = 150;
 const HALF_W = 26;
@@ -24,6 +24,9 @@ export class Fighter {
     this.attackHasHit = false;
     this.onGround = true;
     this.walkPhase = 0;
+    this.blockFrame = 0;
+    this.combo = 0;
+    this.comboTimer = 0;
   }
 
   reset(x, facing) {
@@ -39,6 +42,9 @@ export class Fighter {
     this.attack = null;
     this.attackHasHit = false;
     this.onGround = true;
+    this.blockFrame = 0;
+    this.combo = 0;
+    this.comboTimer = 0;
   }
 
   get blocking() { return this.state === 'block'; }
@@ -68,10 +74,21 @@ export class Fighter {
     return true;
   }
 
-  takeHit(move, fromX, fx, damageOverride) {
+  takeHit(move, fromX, fx, damageOverride, canParry) {
     const damage = damageOverride ?? move.damage;
     const blocked = this.blocking && Math.sign(fromX - this.x) === this.facing;
     if (blocked) {
+      // Parry: the block went up a blink before the blow landed, so the
+      // blow is turned aside whole — no chip, and the attacker staggers.
+      if (canParry && this.blockFrame <= PARRY.window) {
+        this.meter = Math.min(100, this.meter + PARRY.meterGain);
+        fx.burst(this.front, this.y - 95, '#ffd23e', 16);
+        fx.floatText(this.x, this.y - 195, 'PARRY!', '#ffd23e');
+        fx.hitstop(6);
+        fx.shake(5);
+        fx.sound('clash');
+        return 'parried';
+      }
       this.hp = Math.max(1, this.hp - 1);
       this.meter = Math.min(100, this.meter + 4);
       this.state = 'hit';
@@ -85,6 +102,8 @@ export class Fighter {
     }
     this.hp = Math.max(0, this.hp - damage);
     this.meter = Math.min(100, this.meter + 8);
+    this.combo = 0;
+    this.comboTimer = 0;
     this.state = this.hp > 0 ? 'hit' : 'ko';
     this.stateFrame = 0;
     this.hitstun = move.hitstun;
@@ -97,6 +116,11 @@ export class Fighter {
 
   update(input, foe, fx) {
     this.stateFrame += 1;
+    if (this.state === 'block') this.blockFrame += 1;
+    if (this.comboTimer > 0) {
+      this.comboTimer -= 1;
+      if (this.comboTimer === 0) this.combo = 0;
+    }
     if (this.state === 'ko') {
       this.vx *= 0.9;
       this.x += this.vx;
@@ -129,6 +153,7 @@ export class Fighter {
     // Idle / walk / jump / block: read the player's keys.
     const dir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
     if (input.block && this.onGround) {
+      if (this.state !== 'block') this.blockFrame = 0;
       this.state = 'block';
       this.vx = 0;
     } else if (dir !== 0 && this.onGround) {
@@ -172,13 +197,30 @@ export class Fighter {
     // blow lands clean — more damage, a longer freeze, a shout on screen.
     const counter = foe.state === 'attack' && foe.stateFrame <= MOVES[foe.attack].startup;
     const dealt = counter ? Math.round(damage * COUNTER.damageMul) : damage;
-    const result = foe.takeHit(move, this.x, fx, dealt);
+    const result = foe.takeHit(move, this.x, fx, dealt, true);
+    if (result === 'parried') {
+      // The defender turned the blow aside: the attacker staggers,
+      // wide open for a punish, and the read is counted for the match.
+      fx.parry();
+      this.state = 'hit';
+      this.stateFrame = 0;
+      this.attack = null;
+      this.hitstun = PARRY.stun;
+      this.vx = Math.sign(this.x - foe.x) * 2;
+      return true;
+    }
     if (result === 'hit' && counter) {
       fx.floatText(foe.x, foe.y - 195, 'COUNTER!', '#ffd23e');
       fx.burst(foe.front, foe.y - 95, '#ffd23e', COUNTER.sparkBonus);
       fx.hitstop(COUNTER.hitstopBonus);
       fx.shake(9);
       fx.sound('clash');
+    }
+    if (result === 'hit') {
+      // Blows landed in quick succession count up as a combo.
+      this.combo += 1;
+      this.comboTimer = COMBO_WINDOW;
+      if (this.combo >= 2) fx.floatText(this.x, this.y - 210, `${this.combo} HITS!`, '#ffd23e');
     }
     this.meter = Math.min(100, this.meter + move.meter);
     fx.hitstop(move.hitstop);
