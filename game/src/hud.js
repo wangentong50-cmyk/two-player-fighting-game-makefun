@@ -1,0 +1,141 @@
+// The HUD: angled health bars with chip damage, names, the round timer,
+// round pips, super meters, and the big centre announcements (ROUND 1,
+// FIGHT!, K.O., the winner). All of it is canvas text and shapes.
+import { VIEW } from './config.js';
+
+const BAR_W = 480;
+const BAR_H = 26;
+
+function bar(ctx, x, y, w, h, frac, chipFrac, color, flip) {
+  ctx.save();
+  ctx.translate(x, y);
+  if (flip) ctx.scale(-1, 1);
+  ctx.fillStyle = 'rgba(10, 6, 14, 0.85)';
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(w, 0);
+  ctx.lineTo(w - 14, h);
+  ctx.lineTo(0, h);
+  ctx.closePath();
+  ctx.fill();
+  // Chip damage trails behind the live bar.
+  if (chipFrac > frac) {
+    ctx.fillStyle = '#ffd23e';
+    ctx.fillRect(3, 3, Math.max(0, (w - 6) * chipFrac), h - 6);
+  }
+  const grad = ctx.createLinearGradient(0, 0, w, 0);
+  grad.addColorStop(0, color);
+  grad.addColorStop(1, '#ffffff');
+  ctx.fillStyle = grad;
+  ctx.fillRect(3, 3, Math.max(0, (w - 6) * frac), h - 6);
+  ctx.restore();
+}
+
+function pips(ctx, cx, y, wins, color) {
+  for (let i = 0; i < 2; i += 1) {
+    ctx.beginPath();
+    ctx.arc(cx + (i - 0.5) * 26, y, 9, 0, Math.PI * 2);
+    ctx.fillStyle = i < wins ? color : 'rgba(255,255,255,0.25)';
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(0,0,0,0.6)';
+    ctx.stroke();
+  }
+}
+
+function meter(ctx, x, y, w, frac, color, flip) {
+  ctx.save();
+  ctx.translate(x, y);
+  if (flip) ctx.scale(-1, 1);
+  ctx.fillStyle = 'rgba(10, 6, 14, 0.85)';
+  ctx.fillRect(0, 0, w, 12);
+  ctx.fillStyle = color;
+  ctx.fillRect(2, 2, Math.max(0, (w - 4) * frac), 8);
+  if (frac >= 0.3) {
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(w * 0.3, 0, 2, 12);
+  }
+  ctx.restore();
+}
+
+export function drawHud(ctx, match) {
+  const { p1, p2 } = match;
+  const leftX = 40;
+  const rightX = VIEW.width - 40;
+
+  // Health bars.
+  bar(ctx, leftX, 30, BAR_W, BAR_H, p1.hp / 100, p1.chip / 100, '#ff5340', false);
+  bar(ctx, rightX - BAR_W, 30, BAR_W, BAR_H, p2.hp / 100, p2.chip / 100, '#38b6ff', true);
+
+  // Names and round pips.
+  ctx.font = 'bold 24px "Trebuchet MS", sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#ffffff';
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = 'rgba(0,0,0,0.7)';
+  ctx.strokeText(p1.spec.name, leftX + 6, 84);
+  ctx.fillText(p1.spec.name, leftX + 6, 84);
+  ctx.textAlign = 'right';
+  ctx.strokeText(p2.spec.name, rightX - 6, 84);
+  ctx.fillText(p2.spec.name, rightX - 6, 84);
+  pips(ctx, leftX + 60, 104, p1.wins, '#ffd23e');
+  pips(ctx, rightX - 60, 104, p2.wins, '#ffd23e');
+
+  // Timer.
+  const cx = VIEW.width / 2;
+  ctx.fillStyle = 'rgba(10, 6, 14, 0.85)';
+  ctx.beginPath();
+  ctx.arc(cx, 52, 34, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = '#ffd23e';
+  ctx.stroke();
+  ctx.font = 'bold 34px "Trebuchet MS", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillStyle = match.timeLeft <= 10 ? '#ff5340' : '#ffffff';
+  ctx.fillText(String(Math.max(0, Math.ceil(match.timeLeft))), cx, 64);
+
+  // Super meters, bottom corners.
+  ctx.font = 'bold 15px "Trebuchet MS", sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#ffe9a8';
+  ctx.fillText('SUPER  [H]', leftX, VIEW.height - 34);
+  meter(ctx, leftX, VIEW.height - 26, 260, p1.meter / 100, '#ff9a3c', false);
+  ctx.textAlign = 'right';
+  ctx.fillText('[ / ]  SUPER', rightX, VIEW.height - 34);
+  meter(ctx, rightX - 260, VIEW.height - 26, 260, p2.meter / 100, '#3fa9f5', false);
+
+  // Controls reminder, small, on the title screen only.
+  if (match.phase === 'title') {
+    ctx.font = '17px "Trebuchet MS", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.fillText('P1: A/D move · W jump · S block · F punch · G kick · H fireball', cx, VIEW.height - 66);
+    ctx.fillText('P2: ←/→ move · ↑ jump · ↓ block · , punch · . kick · / fireball', cx, VIEW.height - 42);
+  }
+}
+
+// Big centre text with a scale-in pop and a dark outline.
+export function banner(ctx, text, sub, progress, color = '#ffffff') {
+  const cx = VIEW.width / 2;
+  const cy = 300;
+  const scale = progress < 0.15 ? 0.6 + (progress / 0.15) * 0.5 : 1.1 - Math.min(0.1, (progress - 0.15) * 0.2);
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(scale, scale);
+  ctx.font = 'bold 96px "Trebuchet MS", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.lineWidth = 12;
+  ctx.strokeStyle = 'rgba(20,6,16,0.85)';
+  ctx.strokeText(text, 0, 0);
+  ctx.fillStyle = color;
+  ctx.fillText(text, 0, 0);
+  if (sub) {
+    ctx.font = 'bold 28px "Trebuchet MS", sans-serif';
+    ctx.lineWidth = 6;
+    ctx.strokeText(sub, 0, 52);
+    ctx.fillStyle = '#ffe9a8';
+    ctx.fillText(sub, 0, 52);
+  }
+  ctx.restore();
+}
