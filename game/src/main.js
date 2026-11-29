@@ -108,6 +108,44 @@ function selfTest() {
     if (match.p1.hp >= 100 && match.p2.hp >= 100) issues.push('nobody took damage');
     if (match.timeLeft >= 60) issues.push('round timer never ran');
     if (match.effects.particles.length < 0) issues.push('unreachable');
+    // Parry check: a fresh match, Tide blocks a blink before Ember's
+    // kick lands — the blow must be parried, Ember staggered, Tide unhurt.
+    const idle = () => ({ left: false, right: false, jump: false, block: false, jab: false, kick: false, bolt: false });
+    const m2 = createMatch(777);
+    startMatch(m2);
+    for (let f = 0; f < 95; f += 1) stepMatch(m2, idle(), idle());
+    for (let f = 0; f < 70; f += 1) {
+      const a = idle(); a.right = true;
+      const b = idle(); b.left = true;
+      stepMatch(m2, a, b);
+    }
+    for (let f = 0; f < 20; f += 1) {
+      const a = idle();
+      const b = idle();
+      if (f === 5) a.kick = true;
+      if (f >= 10) b.block = true;
+      stepMatch(m2, a, b);
+    }
+    if (m2.parries !== 1) issues.push(`parry never fired (parries=${m2.parries})`);
+    if (m2.p2.hp !== 100) issues.push(`parry let damage through (tide hp=${m2.p2.hp})`);
+    if (m2.p1.state !== 'hit') issues.push(`attacker not staggered after parry (state=${m2.p1.state})`);
+    // Combo check: Ember lands two jabs in a row — the counter must read 2.
+    const m3 = createMatch(888);
+    startMatch(m3);
+    for (let f = 0; f < 95; f += 1) stepMatch(m3, idle(), idle());
+    for (let f = 0; f < 70; f += 1) {
+      const a = idle(); a.right = true;
+      const b = idle(); b.left = true;
+      stepMatch(m3, a, b);
+    }
+    for (let f = 0; f < 60; f += 1) {
+      const a = idle();
+      const b = idle();
+      if (f === 0) a.jab = true;
+      if (f === 25) a.jab = true;
+      stepMatch(m3, a, b);
+    }
+    if (m3.p1.combo < 2) issues.push(`combo counter never reached 2 (combo=${m3.p1.combo})`);
     renderMatch(ctx, match);
   } catch (err) {
     issues.push(`exception: ${err && err.message ? err.message : String(err)}`);
