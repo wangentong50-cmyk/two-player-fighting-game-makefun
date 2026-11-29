@@ -48,11 +48,45 @@ function koScript(match) {
   };
 }
 
+// The counter-hit frame: Tide winds up a kick, Ember's own kick snaps out
+// inside its startup — COUNTER! on screen, sparks, Ember's leg extended.
+function counterScript() {
+  return (f) => {
+    const i1 = blank();
+    const i2 = blank();
+    if (f < 70) { i1.right = true; i2.left = true; }
+    else if (f === 79) i1.kick = true;
+    else if (f === 80) i2.kick = true;
+    return [i1, i2];
+  };
+}
+
 export function stageShot(name, match) {
   if (name === 'fight') {
     startMatch(match);
     stepFrames(match, MATCH.introFrames, null);
     stepFrames(match, FIGHT_FREEZE_FIGHT_FRAMES, fightScript);
+    return;
+  }
+  if (name === 'counter') {
+    startMatch(match);
+    stepFrames(match, MATCH.introFrames, null);
+    // Freeze three frames after the counter lands: the shout, the sparks
+    // and Ember's extended kick are all still on screen.
+    stepFrames(match, 93, counterScript());
+    return;
+  }
+  if (name === 'win') {
+    // A whole match, played out for real: two rounds won, then the
+    // winner's banner with both round pips lit.
+    startMatch(match);
+    stepFrames(match, MATCH.introFrames, null);
+    const script = koScript(match);
+    for (let f = 0; f < 20000 && match.phase !== 'matchEnd'; f += 1) {
+      const [i1, i2] = script(f);
+      stepMatch(match, i1, i2);
+    }
+    stepFrames(match, 60, null);
     return;
   }
   if (name === 'ko') {
