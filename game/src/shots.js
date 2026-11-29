@@ -1,0 +1,73 @@
+// Screenshot scenes: each one plays the real rules forward from a fresh
+// match for a fixed number of steps, so the frame is what a short game
+// really looks like and the same seed always gives the same frame.
+// ?shot=title | fight | ko
+import { MATCH } from './config.js';
+import { startMatch, stepMatch } from './game.js';
+
+const blank = () => ({ left: false, right: false, jump: false, block: false, jab: false, kick: false, bolt: false });
+
+// The cover frame: a fireball in flight just after Ember's kick combo.
+const FIGHT_FREEZE_FIGHT_FRAMES = 320;
+
+function fightScript(f) {
+  const i1 = blank();
+  const i2 = blank();
+  if (f < 60) { i1.right = true; i2.left = true; }
+  else if (f === 70) i1.jab = true;
+  else if (f === 100) i2.kick = true;
+  else if (f === 140) i1.kick = true;
+  else if (f === 180) i1.jab = true;
+  else if (f === 210) i2.jab = true;
+  else if (f === 240) i1.kick = true;
+  else if (f === 290) i1.bolt = true;
+  return [i1, i2];
+}
+
+function stepFrames(match, count, script) {
+  for (let f = 0; f < count; f += 1) {
+    const [i1, i2] = script ? script(f) : [blank(), blank()];
+    stepMatch(match, i1, i2);
+  }
+}
+
+// Ember walks Tide down and finishes the round: a real KO, then the banner.
+function koScript(match) {
+  return (f) => {
+    const i1 = blank();
+    const i2 = blank();
+    const gap = match.p2.x - match.p1.x;
+    if (match.phase !== 'fight') return [i1, i2];
+    if (gap > 95) { i1.right = true; return [i1, i2]; }
+    if (match.p1.state === 'idle') {
+      if (f % 3 === 0) i1.kick = true;
+      else if (f % 3 === 1) i1.jab = true;
+    }
+    if (f % 5 === 0) i2.block = true;
+    return [i1, i2];
+  };
+}
+
+export function stageShot(name, match) {
+  if (name === 'fight') {
+    startMatch(match);
+    stepFrames(match, MATCH.introFrames, null);
+    stepFrames(match, FIGHT_FREEZE_FIGHT_FRAMES, fightScript);
+    return;
+  }
+  if (name === 'ko') {
+    startMatch(match);
+    stepFrames(match, MATCH.introFrames, null);
+    const script = koScript(match);
+    for (let f = 0; f < 4000; f += 1) {
+      const [i1, i2] = script(f);
+      stepMatch(match, i1, i2);
+      if (match.phase === 'roundEnd') break;
+    }
+    // Let the K.O. banner pop and the loser settle on the ground.
+    stepFrames(match, 45, null);
+    return;
+  }
+  // Title: let the fighters idle and the petals drift for two seconds.
+  stepFrames(match, 120, null);
+}
