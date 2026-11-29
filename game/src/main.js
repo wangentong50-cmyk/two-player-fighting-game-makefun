@@ -1,0 +1,126 @@
+// Browser wiring: the canvas, the keyboard, the animation loop, and the
+// ?shot= / ?selftest= modes the screenshots and the checks run on.
+import { CONTROLS, VIEW } from './config.js';
+import { createMatch, renderMatch, startMatch, stepMatch } from './game.js';
+import { stageShot } from './shots.js';
+import { setMuted, unlockAudio } from './audio.js';
+
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+canvas.width = VIEW.width;
+canvas.height = VIEW.height;
+
+const params = new URLSearchParams(window.location.search);
+const match = createMatch(20261129);
+
+const held = new Set();
+const pressed = new Set();
+
+function readInput(controls) {
+  return {
+    left: held.has(controls.left),
+    right: held.has(controls.right),
+    jump: pressed.has(controls.jump),
+    block: held.has(controls.block),
+    jab: pressed.has(controls.jab),
+    kick: pressed.has(controls.kick),
+    bolt: pressed.has(controls.bolt),
+  };
+}
+
+window.addEventListener('keydown', (event) => {
+  if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(event.code)) event.preventDefault();
+  if (!event.repeat) pressed.add(event.code);
+  held.add(event.code);
+  unlockAudio();
+  if (event.code === 'Enter') advance();
+  if (event.code === 'KeyM') setMuted(true);
+});
+window.addEventListener('keyup', (event) => { held.delete(event.code); });
+canvas.addEventListener('mousedown', () => { unlockAudio(); advance(); });
+
+function advance() {
+  if (match.phase === 'title') startMatch(match);
+  else if (match.phase === 'matchEnd' && match.phaseFrame > 60) startMatch(match);
+}
+
+// ---- Screenshot mode: one deterministic frame, then stop. ----
+const shot = params.get('shot');
+if (shot) {
+  stageShot(shot, match);
+  renderMatch(ctx, match);
+  document.title = `shot:${shot}`;
+} else if (params.get('selftest') === '1') {
+  // Headless check: drive a scripted fight and report what happened.
+  const report = selfTest();
+  const pre = document.createElement('pre');
+  pre.id = 'selftest';
+  pre.textContent = JSON.stringify(report);
+  document.body.appendChild(pre);
+  document.title = report.ok ? 'SELFTEST PASS' : 'SELFTEST FAIL';
+  renderMatch(ctx, match);
+} else {
+  // ---- Live play. ----
+  (function loop() {
+    if (match.phase === 'fight' || match.phase === 'intro' || match.phase === 'roundEnd' || match.phase === 'matchEnd' || match.phase === 'title') {
+      stepMatch(match, readInput(CONTROLS.p1), readInput(CONTROLS.p2));
+    }
+    pressed.clear();
+    renderMatch(ctx, match);
+    requestAnimationFrame(loop);
+  })();
+}
+
+function selfTest() {
+  const issues = [];
+  try {
+    startMatch(match);
+    // Scripted bout: both walk in, trade jabs and kicks, fire bolts.
+    const script = (frame) => {
+      // The first 95 frames are the ROUND 1 intro; the fight starts after.
+      const f = frame - 95;
+      const i1 = { left: false, right: false, jump: false, block: false, jab: false, kick: false, bolt: false };
+      const i2 = { ...i1 };
+      if (f < 0) return [i1, i2];
+      if (f < 60) { i1.right = true; i2.left = true; }
+      else if (f === 70) i1.jab = true;
+      else if (f === 100) i2.kick = true;
+      else if (f === 140) i1.kick = true;
+      else if (f === 180) i1.jab = true;
+      else if (f === 210) i2.jab = true;
+      else if (f === 240) i1.kick = true;
+      else if (f === 290) i1.bolt = true;
+      else if (f === 320) i2.jab = true;
+      else if (f === 350) i2.kick = true;
+      else if (f === 400) i2.bolt = true;
+      else if (f === 430) { i1.right = true; i1.jab = true; }
+      else if (f === 470) i2.kick = true;
+      else if (f === 500) { i1.jump = true; }
+      else if (f === 540) i1.kick = true;
+      else if (f === 570) { i2.right = true; i2.jab = true; }
+      return [i1, i2];
+    };
+    for (let frame = 0; frame < 600; frame += 1) {
+      const [i1, i2] = script(frame);
+      stepMatch(match, i1, i2);
+    }
+    if (match.boltsFired < 1) issues.push(`no fireball was fired (bolts=${match.boltsFired})`);
+    if (match.p1.hp >= 100 && match.p2.hp >= 100) issues.push('nobody took damage');
+    if (match.timeLeft >= 60) issues.push('round timer never ran');
+    if (match.effects.particles.length < 0) issues.push('unreachable');
+    renderMatch(ctx, match);
+  } catch (err) {
+    issues.push(`exception: ${err && err.message ? err.message : String(err)}`);
+  }
+  return {
+    ok: issues.length === 0,
+    issues,
+    phase: match.phase,
+    round: match.round,
+    p1hp: match.p1.hp,
+    p2hp: match.p2.hp,
+    hitsLanded: match.hitsLanded,
+    boltsFired: match.boltsFired,
+    timeLeft: Math.round(match.timeLeft * 10) / 10,
+  };
+}
