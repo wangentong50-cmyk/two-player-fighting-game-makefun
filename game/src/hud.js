@@ -110,8 +110,8 @@ export function drawHud(ctx, match) {
     ctx.font = '17px "Trebuchet MS", sans-serif';
     ctx.textAlign = 'center';
     ctx.fillStyle = 'rgba(255,255,255,0.85)';
-    ctx.fillText('P1: A/D move · W jump · S block · F punch · G kick · H fireball', cx, VIEW.height - 66);
-    ctx.fillText('P2: ←/→ move · ↑ jump · ↓ block · , punch · . kick · / fireball', cx, VIEW.height - 42);
+    ctx.fillText('P1: A/D move · W jump · S block (timed = parry) · F punch · G kick · H fireball', cx, VIEW.height - 66);
+    ctx.fillText('P2: ←/→ move · ↑ jump · ↓ block (timed = parry) · , punch · . kick · / fireball', cx, VIEW.height - 42);
   }
 }
 
