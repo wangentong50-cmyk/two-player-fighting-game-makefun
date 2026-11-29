@@ -26,6 +26,7 @@ export function createMatch(seed = 1234) {
     time: 0,
     hitsLanded: 0,
     boltsFired: 0,
+    parries: 0,
   };
 }
 
@@ -40,6 +41,7 @@ function fxFor(match) {
     hitstop: (frames) => fx.hitstop(frames),
     shake: (amount) => fx.shake(amount),
     flash: () => fx.flash(),
+    parry: () => { match.parries += 1; },
     sound: (name) => { if (sfx[name]) sfx[name](); },
     bolt: (owner, x, y, isSuper) => {
       // A full-meter fireball is an inferno bolt: bigger, faster, hotter.
