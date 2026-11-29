@@ -1,7 +1,7 @@
 // One fighter: its state machine (idle, walk, jump, attack, block, hit, KO),
 // its physics, its moves, and its procedurally drawn body. Two fighters share
 // this class; their palettes and silhouettes come from config.js.
-import { ARENA, BOLT, FIGHTERS, GROUND_Y, MOVES, PHYSICS } from './config.js';
+import { ARENA, BOLT, COUNTER, FIGHTERS, GROUND_Y, MOVES, PHYSICS, SUPER_BOLT } from './config.js';
 
 const BODY_H = 150;
 const HALF_W = 26;
@@ -47,8 +47,19 @@ export class Fighter {
   get hurtTop() { return this.y - BODY_H; }
 
   startAttack(name, fx) {
-    if (name === 'bolt' && this.meter < MOVES.bolt.cost) return false;
-    if (name === 'bolt') this.meter -= MOVES.bolt.cost;
+    if (name === 'bolt') {
+      // A full meter turns the fireball into an inferno bolt: it spends
+      // the whole meter, so it is a commitment, not a free upgrade.
+      if (this.meter >= SUPER_BOLT.cost) {
+        this.meter -= SUPER_BOLT.cost;
+        this.superBolt = true;
+      } else if (this.meter < MOVES.bolt.cost) {
+        return false;
+      } else {
+        this.meter -= MOVES.bolt.cost;
+        this.superBolt = false;
+      }
+    }
     this.state = 'attack';
     this.attack = name;
     this.stateFrame = 0;
@@ -57,7 +68,8 @@ export class Fighter {
     return true;
   }
 
-  takeHit(move, fromX, fx) {
+  takeHit(move, fromX, fx, damageOverride) {
+    const damage = damageOverride ?? move.damage;
     const blocked = this.blocking && Math.sign(fromX - this.x) === this.facing;
     if (blocked) {
       this.hp = Math.max(1, this.hp - 1);
@@ -67,18 +79,19 @@ export class Fighter {
       this.hitstun = move.blockstun;
       this.vx = Math.sign(this.x - fromX) * 1.2;
       fx.spark(this.front, this.y - 95, '#cfe8ff', 6);
+      fx.floatText(this.x, this.y - 165, 'BLOCKED', '#cfe8ff');
       fx.sound('block');
       return 'blocked';
     }
-    this.hp = Math.max(0, this.hp - move.damage);
+    this.hp = Math.max(0, this.hp - damage);
     this.meter = Math.min(100, this.meter + 8);
     this.state = this.hp > 0 ? 'hit' : 'ko';
     this.stateFrame = 0;
     this.hitstun = move.hitstun;
     this.vx = Math.sign(this.x - fromX) * move.push;
     fx.spark(this.front, this.y - 95, '#ffe066', 12);
-    fx.floatText(this.x, this.y - 165, `-${move.damage}`, '#ffffff');
-    fx.sound(move.damage >= 9 ? 'kick' : 'jab');
+    fx.floatText(this.x, this.y - 165, `-${damage}`, '#ffffff');
+    fx.sound(damage >= 9 ? 'kick' : 'jab');
     return 'hit';
   }
 
@@ -102,7 +115,7 @@ export class Fighter {
       const f = this.stateFrame;
       if (f === move.startup + 1 && this.attack === 'bolt' && !this.attackHasHit) {
         this.attackHasHit = true;
-        fx.bolt(this, this.front + this.facing * 20, this.y - 105);
+        fx.bolt(this, this.front + this.facing * 20, this.y - 105, this.superBolt);
       }
       if (f > move.startup && f <= move.startup + move.active && !this.attackHasHit) {
         if (this.tryHit(foe, move, fx)) this.attackHasHit = true;
@@ -122,7 +135,7 @@ export class Fighter {
       this.state = 'walk';
       this.facing = dir;
       this.walkPhase += 0.35;
-      this.vx = dir * PHYSICS.walkSpeed;
+      this.vx = dir * this.spec.walkSpeed;
     } else {
       if (this.onGround) this.state = 'idle';
       this.vx = 0;
@@ -145,15 +158,31 @@ export class Fighter {
 
   tryHit(foe, move, fx) {
     if (!foe.alive || foe.state === 'ko') return false;
-    const reach = this.front + this.facing * move.range;
+    // Each fighter's own reach and weight: Tide's kick stretches further
+    // and hits harder, Ember's jab snaps out a little further instead.
+    const range = this.attack === 'kick' ? this.spec.kickRange
+      : this.attack === 'jab' ? this.spec.jabRange : move.range;
+    const damage = this.attack === 'kick' ? this.spec.kickDamage : move.damage;
+    const reach = this.front + this.facing * range;
     const foeFront = foe.x + foe.facing * HALF_W;
     const inRange = this.facing === 1 ? reach >= foeFront : reach <= foeFront;
     const vertical = foe.hurtTop < this.y - 30 && foe.y > this.y - BODY_H - 40;
     if (!inRange || !vertical) return false;
-    const result = foe.takeHit(move, this.x, fx);
+    // Counter hit: the foe is still winding up their own attack, so the
+    // blow lands clean — more damage, a longer freeze, a shout on screen.
+    const counter = foe.state === 'attack' && foe.stateFrame <= MOVES[foe.attack].startup;
+    const dealt = counter ? Math.round(damage * COUNTER.damageMul) : damage;
+    const result = foe.takeHit(move, this.x, fx, dealt);
+    if (result === 'hit' && counter) {
+      fx.floatText(foe.x, foe.y - 195, 'COUNTER!', '#ffd23e');
+      fx.burst(foe.front, foe.y - 95, '#ffd23e', COUNTER.sparkBonus);
+      fx.hitstop(COUNTER.hitstopBonus);
+      fx.shake(9);
+      fx.sound('clash');
+    }
     this.meter = Math.min(100, this.meter + move.meter);
     fx.hitstop(move.hitstop);
-    fx.shake(move.damage >= 9 ? 7 : 4);
+    fx.shake(damage >= 9 ? 7 : 4);
     return result === 'hit' || result === 'blocked';
   }
 
