@@ -1,7 +1,7 @@
 // The match: its phases (title, intro, fight, round end, match end), the
 // round timer, projectiles, and the single step that advances everything.
 // main.js wires this to the browser; shots.js drives it script-first.
-import { BOLT, GROUND_Y, MATCH, MOVES, STEP, VIEW } from './config.js';
+import { BOLT, GROUND_Y, MATCH, MOVES, STEP, SUPER_BOLT, VIEW } from './config.js';
 import { drawFighter, Fighter } from './fighter.js';
 import { Effects } from './effects.js';
 import { Stage } from './stage.js';
@@ -39,9 +39,17 @@ function fxFor(match) {
     floatText: (x, y, text, color) => fx.floatText(x, y, text, color),
     hitstop: (frames) => fx.hitstop(frames),
     shake: (amount) => fx.shake(amount),
+    flash: () => fx.flash(),
     sound: (name) => { if (sfx[name]) sfx[name](); },
-    bolt: (owner, x, y) => {
-      match.bolts.push({ x, y, vx: owner.facing * BOLT.speed, owner, life: BOLT.life });
+    bolt: (owner, x, y, isSuper) => {
+      // A full-meter fireball is an inferno bolt: bigger, faster, hotter.
+      const spec = isSuper ? SUPER_BOLT : BOLT;
+      match.bolts.push({
+        x, y,
+        vx: owner.facing * (isSuper ? SUPER_BOLT.speed : BOLT.speed),
+        owner, life: BOLT.life,
+        radius: spec.radius, damage: spec.damage, isSuper: !!isSuper,
+      });
       match.boltsFired += 1;
     },
   };
@@ -77,6 +85,7 @@ function endRound(match, winner, kind) {
     const loser = winner === match.p1 ? match.p2 : match.p1;
     match.effects.burst(loser.x, loser.y - 90, '#ffe066', 26);
     match.effects.shake(10);
+    match.effects.flash();
   }
 }
 
@@ -100,11 +109,11 @@ function stepBolts(match, fx) {
     fx.trail(b.x, b.y, b.owner.key === 'ember' ? '#ff9a3c' : '#5ec8ff');
     const foe = b.owner === p1 ? p2 : p1;
     const hit = foe.alive && foe.state !== 'ko'
-      && Math.abs(b.x - foe.x) < 34 + BOLT.radius
+      && Math.abs(b.x - foe.x) < 34 + b.radius
       && b.y > foe.hurtTop - 10 && b.y < foe.y + 10;
     if (hit) {
       const before = foe.hp;
-      foe.takeHit(MOVES.bolt, b.x, fx);
+      foe.takeHit(MOVES.bolt, b.x, fx, b.damage);
       if (foe.hp < before) match.hitsLanded += 1;
       fx.hitstop(MOVES.bolt.hitstop);
       fx.shake(4);
@@ -115,7 +124,7 @@ function stepBolts(match, fx) {
     for (let j = match.bolts.length - 1; j >= 0; j -= 1) {
       if (j === i) continue;
       const other = match.bolts[j];
-      if (other.owner !== b.owner && Math.abs(other.x - b.x) < BOLT.radius * 2) {
+      if (other.owner !== b.owner && Math.abs(other.x - b.x) < b.radius + other.radius) {
         fx.burst(b.x, b.y, '#ffffff', 14);
         fx.sound('clash');
         match.bolts.splice(Math.max(i, j), 1);
@@ -191,14 +200,20 @@ export function renderMatch(ctx, match) {
   match.stage.draw(ctx, match.time);
   // Projectiles fly behind the fighters' fists but above the stage.
   for (const b of match.bolts) {
-    const color = b.owner.key === 'ember' ? '#ff8c2e' : '#3fb7ff';
+    const color = b.isSuper ? SUPER_BOLT.color : b.owner.key === 'ember' ? '#ff8c2e' : '#3fb7ff';
+    if (b.isSuper) {
+      ctx.fillStyle = 'rgba(255, 210, 62, 0.25)';
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.radius + 12, 0, Math.PI * 2);
+      ctx.fill();
+    }
     ctx.fillStyle = color;
     ctx.beginPath();
-    ctx.arc(b.x, b.y, BOLT.radius, 0, Math.PI * 2);
+    ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = b.isSuper ? SUPER_BOLT.core : '#ffffff';
     ctx.beginPath();
-    ctx.arc(b.x, b.y, BOLT.radius * 0.45, 0, Math.PI * 2);
+    ctx.arc(b.x, b.y, b.radius * 0.45, 0, Math.PI * 2);
     ctx.fill();
   }
   drawFighter(ctx, match.p1, match.time);
@@ -245,6 +260,12 @@ export function renderMatch(ctx, match) {
   } else if (match.phase === 'matchEnd') {
     const w = match.winner;
     banner(ctx, `${w.spec.name} WINS!`, `${w.spec.title} · Press Enter to play again`, Math.min(1, match.phaseFrame / 30), '#ffd23e');
+  }
+
+  // KO flash: a white blink over everything, fading fast.
+  if (match.effects.flashValue > 0) {
+    ctx.fillStyle = `rgba(255, 244, 214, ${match.effects.flashValue * 0.45})`;
+    ctx.fillRect(0, 0, VIEW.width, VIEW.height);
   }
 }
 
