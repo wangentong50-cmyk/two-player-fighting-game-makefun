@@ -1,0 +1,251 @@
+// The match: its phases (title, intro, fight, round end, match end), the
+// round timer, projectiles, and the single step that advances everything.
+// main.js wires this to the browser; shots.js drives it script-first.
+import { BOLT, GROUND_Y, MATCH, MOVES, STEP, VIEW } from './config.js';
+import { drawFighter, Fighter } from './fighter.js';
+import { Effects } from './effects.js';
+import { Stage } from './stage.js';
+import { banner, drawHud } from './hud.js';
+import { sfx } from './audio.js';
+
+export function createMatch(seed = 1234) {
+  const p1 = new Fighter('ember', 380, 1);
+  const p2 = new Fighter('tide', 900, -1);
+  return {
+    p1, p2,
+    phase: 'title',
+    phaseFrame: 0,
+    round: 1,
+    timeLeft: MATCH.roundSeconds,
+    winner: null,
+    roundWinner: null,
+    endKind: null,
+    bolts: [],
+    effects: new Effects(seed),
+    stage: new Stage(seed),
+    time: 0,
+    hitsLanded: 0,
+    boltsFired: 0,
+  };
+}
+
+function fxFor(match) {
+  const fx = match.effects;
+  return {
+    spark: (x, y, color, n) => fx.spark(x, y, color, n),
+    burst: (x, y, color, n) => fx.burst(x, y, color, n),
+    dust: (x, y, n) => fx.dust(x, y, n),
+    trail: (x, y, color) => fx.trail(x, y, color),
+    floatText: (x, y, text, color) => fx.floatText(x, y, text, color),
+    hitstop: (frames) => fx.hitstop(frames),
+    shake: (amount) => fx.shake(amount),
+    sound: (name) => { if (sfx[name]) sfx[name](); },
+    bolt: (owner, x, y) => {
+      match.bolts.push({ x, y, vx: owner.facing * BOLT.speed, owner, life: BOLT.life });
+      match.boltsFired += 1;
+    },
+  };
+}
+
+export function startMatch(match) {
+  match.round = 1;
+  match.p1.wins = 0;
+  match.p2.wins = 0;
+  startRound(match);
+}
+
+export function startRound(match) {
+  match.p1.reset(380, 1);
+  match.p2.reset(900, -1);
+  match.bolts = [];
+  match.timeLeft = MATCH.roundSeconds;
+  match.phase = 'intro';
+  match.phaseFrame = 0;
+  match.roundWinner = null;
+  match.endKind = null;
+}
+
+function endRound(match, winner, kind) {
+  match.roundWinner = winner;
+  match.endKind = kind;
+  match.phase = 'roundEnd';
+  match.phaseFrame = 0;
+  if (winner) {
+    winner.wins += 1;
+    if (winner.state !== 'ko') { winner.state = 'win'; winner.stateFrame = 0; }
+    sfx.ko();
+    const loser = winner === match.p1 ? match.p2 : match.p1;
+    match.effects.burst(loser.x, loser.y - 90, '#ffe066', 26);
+    match.effects.shake(10);
+  }
+}
+
+function stepFighters(match, input1, input2, fx) {
+  const { p1, p2 } = match;
+  // Face each other while both standing.
+  if (p1.state !== 'ko' && p2.state !== 'ko' && p1.onGround && p2.onGround) {
+    p1.facing = p2.x >= p1.x ? 1 : -1;
+    p2.facing = p1.x >= p2.x ? 1 : -1;
+  }
+  p1.update(input1, p2, fx);
+  p2.update(input2, p1, fx);
+}
+
+function stepBolts(match, fx) {
+  const { p1, p2 } = match;
+  for (let i = match.bolts.length - 1; i >= 0; i -= 1) {
+    const b = match.bolts[i];
+    b.x += b.vx;
+    b.life -= 1;
+    fx.trail(b.x, b.y, b.owner.key === 'ember' ? '#ff9a3c' : '#5ec8ff');
+    const foe = b.owner === p1 ? p2 : p1;
+    const hit = foe.alive && foe.state !== 'ko'
+      && Math.abs(b.x - foe.x) < 34 + BOLT.radius
+      && b.y > foe.hurtTop - 10 && b.y < foe.y + 10;
+    if (hit) {
+      const before = foe.hp;
+      foe.takeHit(MOVES.bolt, b.x, fx);
+      if (foe.hp < before) match.hitsLanded += 1;
+      fx.hitstop(MOVES.bolt.hitstop);
+      fx.shake(4);
+      match.bolts.splice(i, 1);
+      continue;
+    }
+    let clashed = false;
+    for (let j = match.bolts.length - 1; j >= 0; j -= 1) {
+      if (j === i) continue;
+      const other = match.bolts[j];
+      if (other.owner !== b.owner && Math.abs(other.x - b.x) < BOLT.radius * 2) {
+        fx.burst(b.x, b.y, '#ffffff', 14);
+        fx.sound('clash');
+        match.bolts.splice(Math.max(i, j), 1);
+        match.bolts.splice(Math.min(i, j), 1);
+        clashed = true;
+        break;
+      }
+    }
+    if (clashed) continue;
+    if (b.life <= 0 || b.x < -40 || b.x > VIEW.width + 40) match.bolts.splice(i, 1);
+  }
+}
+
+// One fixed 1/60 s step. `input1`/`input2` are edge-triggered for this frame.
+export function stepMatch(match, input1, input2) {
+  match.time += 1;
+  const fx = fxFor(match);
+  const frozen = match.effects.hitstopFrames > 0;
+
+  if (match.phase === 'intro') {
+    match.phaseFrame += 1;
+    if (match.phaseFrame >= MATCH.introFrames) {
+      match.phase = 'fight';
+      match.phaseFrame = 0;
+      sfx.round();
+    }
+  } else if (match.phase === 'fight') {
+    if (!frozen) {
+      match.timeLeft -= STEP;
+      stepFighters(match, input1, input2, fx);
+      stepBolts(match, fx);
+    }
+    const { p1, p2 } = match;
+    if (!p1.alive || !p2.alive) {
+      endRound(match, p1.alive ? p1 : p2, 'ko');
+    } else if (match.timeLeft <= 0) {
+      match.timeLeft = 0;
+      if (p1.hp === p2.hp) endRound(match, null, 'draw');
+      else endRound(match, p1.hp > p2.hp ? p1 : p2, 'time');
+    }
+  } else if (match.phase === 'roundEnd') {
+    match.phaseFrame += 1;
+    if (!frozen) stepBolts(match, fx);
+    if (match.phaseFrame >= MATCH.koFrames) {
+      const winner = match.roundWinner;
+      if (winner && winner.wins >= MATCH.roundsToWin) {
+        match.winner = winner;
+        match.phase = 'matchEnd';
+        match.phaseFrame = 0;
+      } else {
+        match.round += 1;
+        startRound(match);
+      }
+    }
+  } else if (match.phase === 'matchEnd') {
+    match.phaseFrame += 1;
+  }
+
+  // Chip damage eases toward real health; the stage and particles run on.
+  for (const f of [match.p1, match.p2]) {
+    if (f.chip === undefined) f.chip = f.hp;
+    f.chip += (f.hp - f.chip) * 0.06;
+    if (Math.abs(f.chip - f.hp) < 0.2) f.chip = f.hp;
+  }
+  match.effects.update();
+  match.stage.update();
+}
+
+export function renderMatch(ctx, match) {
+  const shake = match.effects.shakeOffset();
+  ctx.save();
+  ctx.translate(shake.x, shake.y);
+  match.stage.draw(ctx, match.time);
+  // Projectiles fly behind the fighters' fists but above the stage.
+  for (const b of match.bolts) {
+    const color = b.owner.key === 'ember' ? '#ff8c2e' : '#3fb7ff';
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, BOLT.radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, BOLT.radius * 0.45, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  drawFighter(ctx, match.p1, match.time);
+  drawFighter(ctx, match.p2, match.time);
+  match.effects.draw(ctx);
+  ctx.restore();
+
+  drawHud(ctx, match);
+
+  if (match.phase === 'title') {
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 92px "Trebuchet MS", sans-serif';
+    ctx.lineWidth = 14;
+    ctx.strokeStyle = 'rgba(20,6,16,0.9)';
+    ctx.strokeText('EMBER vs TIDE', VIEW.width / 2, 250);
+    const grad = ctx.createLinearGradient(380, 180, 900, 250);
+    grad.addColorStop(0, '#ff7a3c');
+    grad.addColorStop(0.5, '#ffe9a8');
+    grad.addColorStop(1, '#3fa9f5');
+    ctx.fillStyle = grad;
+    ctx.fillText('EMBER vs TIDE', VIEW.width / 2, 250);
+    ctx.font = 'bold 30px "Trebuchet MS", sans-serif';
+    ctx.lineWidth = 6;
+    ctx.strokeText('A two-player fighting game on one keyboard', VIEW.width / 2, 300);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText('A two-player fighting game on one keyboard', VIEW.width / 2, 300);
+    const blink = 0.6 + 0.4 * Math.sin(match.time * 0.12);
+    ctx.globalAlpha = blink;
+    ctx.font = 'bold 26px "Trebuchet MS", sans-serif';
+    ctx.fillStyle = '#ffe9a8';
+    ctx.fillText('PRESS ENTER OR CLICK TO FIGHT', VIEW.width / 2, 400);
+    ctx.globalAlpha = 1;
+  } else if (match.phase === 'intro') {
+    if (match.phaseFrame < MATCH.fightFrames) {
+      banner(ctx, `ROUND ${match.round}`, null, match.phaseFrame / MATCH.fightFrames);
+    } else {
+      banner(ctx, 'FIGHT!', null, (match.phaseFrame - MATCH.fightFrames) / (MATCH.introFrames - MATCH.fightFrames), '#ffd23e');
+    }
+  } else if (match.phase === 'roundEnd') {
+    const progress = Math.min(1, match.phaseFrame / 30);
+    if (match.endKind === 'draw') banner(ctx, 'DRAW', 'No one takes the round', progress);
+    else if (match.endKind === 'time') banner(ctx, 'TIME UP', `${match.roundWinner.spec.name} takes the round`, progress, '#ffd23e');
+    else banner(ctx, 'K.O.!', `${match.roundWinner.spec.name} takes the round`, progress, '#ff5340');
+  } else if (match.phase === 'matchEnd') {
+    const w = match.winner;
+    banner(ctx, `${w.spec.name} WINS!`, `${w.spec.title} · Press Enter to play again`, Math.min(1, match.phaseFrame / 30), '#ffd23e');
+  }
+}
+
+export { GROUND_Y };
