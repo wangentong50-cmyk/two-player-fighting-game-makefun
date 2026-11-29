@@ -32,6 +32,14 @@ export const MOVES = {
   bolt:  { startup: 15, active: 2,  recovery: 22, range: 0,  damage: 8,  hitstun: 16, blockstun: 10, hitstop: 5, meter: 0,  push: 2.6, cost: 30 },
 };
 
+// Counter hits: landing a blow while the foe is still winding up their own
+// attack. Reading the opponent pays: more damage, longer freeze, a shout.
+export const COUNTER = { damageMul: 1.5, hitstopBonus: 3, sparkBonus: 10 };
+
+// A full meter turns the next fireball into an inferno bolt: bigger, hotter,
+// worth the wait. It spends the whole meter, so it is a commitment.
+export const SUPER_BOLT = { damage: 14, radius: 22, speed: 9, cost: 100, color: '#ffd23e', core: '#fff3c4' };
+
 export const BOLT = { speed: 7.5, radius: 15, life: 240 };
 
 // Keys: player 1 on the left hand, player 2 on the arrows + punctuation.
@@ -41,17 +49,21 @@ export const CONTROLS = {
 };
 
 export const FIGHTERS = {
+  // The match-up: Ember is the faster fighter, Tide the longer-reaching
+  // one. Same health, same buttons, different answers to the same spacing.
   ember: {
     name: 'EMBER',
     title: 'the Fox Flame',
     skin: '#ff7a3c', dark: '#c33d12', light: '#ffc46b', accent: '#ffe9a8',
     cloth: '#8e1f2f', trim: '#ffd23e',
+    walkSpeed: 3.9, jabRange: 92, kickRange: 112, kickDamage: 8,
   },
   tide: {
     name: 'TIDE',
     title: 'the Heron Current',
     skin: '#3fa9f5', dark: '#155e9e', light: '#8fd8ff', accent: '#d6f6ff',
     cloth: '#123f6b', trim: '#7dfcd2',
+    walkSpeed: 3.1, jabRange: 80, kickRange: 136, kickDamage: 11,
   },
 };
 
