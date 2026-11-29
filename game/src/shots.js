@@ -74,7 +74,34 @@ function parryScript() {
   };
 }
 
+// The super-bolt frame: Ember jabs a blocking Tide fifteen times to fill
+// the meter — blocked jabs still pay meter, and Tide only takes chip
+// damage — then she steps back for room and spends the full meter on an
+// inferno bolt, frozen mid-flight: gold, glowing, trailing fire.
+function superScript() {
+  return (f) => {
+    const i1 = blank();
+    const i2 = blank();
+    if (f < 70) { i1.right = true; i2.left = true; }
+    else if (f < 85) { i2.block = true; }
+    else if (f < 385) {
+      i2.block = true;
+      if ((f - 85) % 20 === 0) i1.jab = true;
+    } else if (f < 425) { i1.left = true; i2.block = true; }
+    else if (f === 425) { i1.bolt = true; }
+    return [i1, i2];
+  };
+}
+
 export function stageShot(name, match) {
+  if (name === 'super') {
+    startMatch(match);
+    stepFrames(match, MATCH.introFrames, null);
+    // Bolt input at frame 425, it spawns 16 frames later, freeze 8
+    // frames into its flight: the gold bolt, its glow and its trail.
+    stepFrames(match, 449, superScript());
+    return;
+  }
   if (name === 'fight') {
     startMatch(match);
     stepFrames(match, MATCH.introFrames, null);
