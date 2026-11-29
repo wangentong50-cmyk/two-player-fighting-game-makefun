@@ -242,6 +242,9 @@ export function renderMatch(ctx, match) {
     ctx.strokeText('A two-player fighting game on one keyboard', VIEW.width / 2, 300);
     ctx.fillStyle = '#ffffff';
     ctx.fillText('A two-player fighting game on one keyboard', VIEW.width / 2, 300);
+    ctx.font = 'bold 22px "Trebuchet MS", sans-serif';
+    ctx.fillStyle = '#ffe9a8';
+    ctx.fillText('FIRST TO 2 ROUNDS WINS THE MATCH', VIEW.width / 2, 344);
     const blink = 0.6 + 0.4 * Math.sin(match.time * 0.12);
     ctx.globalAlpha = blink;
     ctx.font = 'bold 26px "Trebuchet MS", sans-serif';
