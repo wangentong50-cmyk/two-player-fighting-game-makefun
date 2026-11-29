@@ -1,0 +1,392 @@
+// One fighter: its state machine (idle, walk, jump, attack, block, hit, KO),
+// its physics, its moves, and its procedurally drawn body. Two fighters share
+// this class; their palettes and silhouettes come from config.js.
+import { ARENA, BOLT, FIGHTERS, GROUND_Y, MOVES, PHYSICS } from './config.js';
+
+const BODY_H = 150;
+const HALF_W = 26;
+
+export class Fighter {
+  constructor(key, x, facing) {
+    this.key = key;
+    this.spec = FIGHTERS[key];
+    this.x = x;
+    this.y = GROUND_Y;
+    this.vx = 0;
+    this.vy = 0;
+    this.facing = facing;
+    this.hp = 100;
+    this.meter = 0;
+    this.wins = 0;
+    this.state = 'idle';
+    this.stateFrame = 0;
+    this.attack = null;
+    this.attackHasHit = false;
+    this.onGround = true;
+    this.walkPhase = 0;
+  }
+
+  reset(x, facing) {
+    this.x = x;
+    this.y = GROUND_Y;
+    this.vx = 0;
+    this.vy = 0;
+    this.facing = facing;
+    this.hp = 100;
+    this.meter = 0;
+    this.state = 'idle';
+    this.stateFrame = 0;
+    this.attack = null;
+    this.attackHasHit = false;
+    this.onGround = true;
+  }
+
+  get blocking() { return this.state === 'block'; }
+  get alive() { return this.hp > 0; }
+  get front() { return this.x + this.facing * HALF_W; }
+  get hurtTop() { return this.y - BODY_H; }
+
+  startAttack(name, fx) {
+    if (name === 'bolt' && this.meter < MOVES.bolt.cost) return false;
+    if (name === 'bolt') this.meter -= MOVES.bolt.cost;
+    this.state = 'attack';
+    this.attack = name;
+    this.stateFrame = 0;
+    this.attackHasHit = false;
+    if (name === 'bolt') fx.sound('bolt');
+    return true;
+  }
+
+  takeHit(move, fromX, fx) {
+    const blocked = this.blocking && Math.sign(fromX - this.x) === this.facing;
+    if (blocked) {
+      this.hp = Math.max(1, this.hp - 1);
+      this.meter = Math.min(100, this.meter + 4);
+      this.state = 'hit';
+      this.stateFrame = 0;
+      this.hitstun = move.blockstun;
+      this.vx = Math.sign(this.x - fromX) * 1.2;
+      fx.spark(this.front, this.y - 95, '#cfe8ff', 6);
+      fx.sound('block');
+      return 'blocked';
+    }
+    this.hp = Math.max(0, this.hp - move.damage);
+    this.meter = Math.min(100, this.meter + 8);
+    this.state = this.hp > 0 ? 'hit' : 'ko';
+    this.stateFrame = 0;
+    this.hitstun = move.hitstun;
+    this.vx = Math.sign(this.x - fromX) * move.push;
+    fx.spark(this.front, this.y - 95, '#ffe066', 12);
+    fx.floatText(this.x, this.y - 165, `-${move.damage}`, '#ffffff');
+    fx.sound(move.damage >= 9 ? 'kick' : 'jab');
+    return 'hit';
+  }
+
+  update(input, foe, fx) {
+    this.stateFrame += 1;
+    if (this.state === 'ko') {
+      this.vx *= 0.9;
+      this.x += this.vx;
+      return;
+    }
+    if (this.state === 'hit') {
+      this.x += this.vx;
+      this.vx *= 0.86;
+      if (this.stateFrame >= this.hitstun) { this.state = 'idle'; this.stateFrame = 0; }
+      this.clampPosition(foe);
+      return;
+    }
+    if (this.state === 'attack') {
+      const move = MOVES[this.attack];
+      const total = move.startup + move.active + move.recovery;
+      const f = this.stateFrame;
+      if (f === move.startup + 1 && this.attack === 'bolt' && !this.attackHasHit) {
+        this.attackHasHit = true;
+        fx.bolt(this, this.front + this.facing * 20, this.y - 105);
+      }
+      if (f > move.startup && f <= move.startup + move.active && !this.attackHasHit) {
+        if (this.tryHit(foe, move, fx)) this.attackHasHit = true;
+      }
+      if (f >= total) { this.state = 'idle'; this.stateFrame = 0; this.attack = null; }
+      this.applyGravity();
+      this.clampPosition(foe);
+      return;
+    }
+
+    // Idle / walk / jump / block: read the player's keys.
+    const dir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+    if (input.block && this.onGround) {
+      this.state = 'block';
+      this.vx = 0;
+    } else if (dir !== 0 && this.onGround) {
+      this.state = 'walk';
+      this.facing = dir;
+      this.walkPhase += 0.35;
+      this.vx = dir * PHYSICS.walkSpeed;
+    } else {
+      if (this.onGround) this.state = 'idle';
+      this.vx = 0;
+    }
+    if (input.jump && this.onGround) {
+      this.vy = PHYSICS.jumpVelocity;
+      this.onGround = false;
+      this.state = 'jump';
+      fx.dust(this.x, this.y, 5);
+      fx.sound('jump');
+    }
+    if (input.jab && this.onGround) this.startAttack('jab', fx);
+    else if (input.kick && this.onGround) this.startAttack('kick', fx);
+    else if (input.bolt && this.onGround) this.startAttack('bolt', fx);
+
+    this.applyGravity();
+    this.x += this.vx;
+    this.clampPosition(foe);
+  }
+
+  tryHit(foe, move, fx) {
+    if (!foe.alive || foe.state === 'ko') return false;
+    const reach = this.front + this.facing * move.range;
+    const foeFront = foe.x + foe.facing * HALF_W;
+    const inRange = this.facing === 1 ? reach >= foeFront : reach <= foeFront;
+    const vertical = foe.hurtTop < this.y - 30 && foe.y > this.y - BODY_H - 40;
+    if (!inRange || !vertical) return false;
+    const result = foe.takeHit(move, this.x, fx);
+    this.meter = Math.min(100, this.meter + move.meter);
+    fx.hitstop(move.hitstop);
+    fx.shake(move.damage >= 9 ? 7 : 4);
+    return result === 'hit' || result === 'blocked';
+  }
+
+  applyGravity() {
+    if (!this.onGround) {
+      this.vy = Math.min(PHYSICS.maxFall, this.vy + PHYSICS.gravity);
+      this.y += this.vy;
+      if (this.y >= GROUND_Y) {
+        this.y = GROUND_Y;
+        this.vy = 0;
+        this.onGround = true;
+        if (this.state === 'jump') { this.state = 'idle'; this.stateFrame = 0; }
+      }
+    }
+  }
+
+  clampPosition(foe) {
+    this.x = Math.max(ARENA.left, Math.min(ARENA.right, this.x));
+    // Bodies never overlap: push apart so attacks read at arm's length.
+    const minGap = HALF_W * 2 + 6;
+    const gap = this.x - foe.x;
+    if (Math.abs(gap) < minGap && foe.state !== 'ko') {
+      const push = (minGap - Math.abs(gap)) / 2;
+      const dir = gap >= 0 ? 1 : -1;
+      this.x += dir * push;
+      foe.x -= dir * push;
+      this.x = Math.max(ARENA.left, Math.min(ARENA.right, this.x));
+      foe.x = Math.max(ARENA.left, Math.min(ARENA.right, foe.x));
+    }
+  }
+}
+
+// ---- Drawing: one procedural body, posed by state, coloured by fighter. ----
+
+function limb(ctx, x1, y1, x2, y2, w, color) {
+  ctx.strokeStyle = color;
+  ctx.lineWidth = w;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+}
+
+function ellipse(ctx, x, y, rx, ry, color) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+export function drawFighter(ctx, f, time) {
+  const s = f.spec;
+  const d = f.facing;
+  const bob = f.state === 'idle' ? Math.sin(time * 0.09 + f.x) * 2.5 : 0;
+  const crouch = f.state === 'block' ? 10 : f.state === 'hit' ? 4 : 0;
+  const lean = f.state === 'hit' ? -0.22 * d : f.state === 'walk' ? 0.08 * d : 0;
+  const hipY = f.y - 62 + crouch;
+  const shoulderY = f.y - 112 + crouch + bob;
+  const headY = f.y - 136 + crouch + bob;
+
+  ctx.save();
+  if (f.state === 'ko') {
+    // Lying flat, face up, on the ground.
+    ctx.translate(f.x, f.y - 14);
+    ctx.rotate(-0.06 * d);
+    ellipse(ctx, 0, 0, 66, 13, 'rgba(0,0,0,0.30)');
+    limb(ctx, -58 * d, -4, -20 * d, -8, 15, s.dark);
+    limb(ctx, -58 * d, 4, -24 * d, 8, 15, s.dark);
+    ellipse(ctx, 0, -6, 34, 20, s.skin);
+    ellipse(ctx, 0, -12, 30, 14, s.light);
+    limb(ctx, 26 * d, -8, 52 * d, -14, 12, s.skin);
+    limb(ctx, 26 * d, 2, 50 * d, 6, 12, s.skin);
+    ctx.restore();
+    drawHead(ctx, f, f.x + 62 * d, f.y - 26, 0, true);
+    return;
+  }
+
+  // Ground shadow.
+  ellipse(ctx, f.x, f.y + 4, 52, 9, 'rgba(0,0,0,0.32)');
+
+  // Legs.
+  const swing = f.state === 'walk' ? Math.sin(f.walkPhase) * 22 : 0;
+  const airTuck = f.state === 'jump' ? 26 : 0;
+  const frontFootX = f.x + d * (18 + swing);
+  const backFootX = f.x - d * (16 - swing);
+  limb(ctx, f.x - d * 8, hipY, f.x - d * 14, f.y - 26 - airTuck * 0.4, 15, s.dark);
+  limb(ctx, f.x - d * 14, f.y - 26 - airTuck * 0.4, backFootX, f.y - 4, 13, s.cloth);
+  limb(ctx, f.x + d * 8, hipY, f.x + d * 12, f.y - 26 - airTuck, 15, s.dark);
+  if (f.state === 'attack' && f.attack === 'kick') {
+    const move = MOVES.kick;
+    const ext = f.stateFrame > move.startup ? 1 : 0.3;
+    limb(ctx, f.x + d * 12, f.y - 26 - airTuck, f.x + d * (30 + 78 * ext), f.y - 96, 14, s.cloth);
+    ellipse(ctx, f.x + d * (34 + 78 * ext), f.y - 96, 12, 9, s.trim);
+  } else {
+    limb(ctx, f.x + d * 12, f.y - 26 - airTuck, frontFootX, f.y - 4, 13, s.cloth);
+  }
+
+  // Torso, leaning with the pose.
+  ctx.save();
+  ctx.translate(f.x, shoulderY + 24);
+  ctx.rotate(lean);
+  ellipse(ctx, 0, -2, 27, 34, s.skin);
+  ellipse(ctx, 0, 6, 21, 24, s.light);
+  // Belt and cloth sash.
+  ctx.fillStyle = s.cloth;
+  ctx.fillRect(-26, 12, 52, 12);
+  ctx.fillStyle = s.trim;
+  ctx.fillRect(-26, 12, 52, 3);
+  ctx.restore();
+
+  // Arms.
+  const shX = f.x + d * 10;
+  const shY = shoulderY + 6;
+  if (f.state === 'attack' && f.attack === 'jab') {
+    const move = MOVES.jab;
+    const ext = f.stateFrame > move.startup ? 1 : 0.35;
+    limb(ctx, shX, shY, f.x + d * (24 + 58 * ext), shY - 14, 13, s.skin);
+    ellipse(ctx, f.x + d * (28 + 58 * ext), shY - 14, 10, 10, s.light);
+    limb(ctx, shX - d * 8, shY + 4, f.x - d * 6, shY + 22, 12, s.skin);
+  } else if (f.state === 'attack' && f.attack === 'bolt') {
+    const reach = f.stateFrame > MOVES.bolt.startup ? 1 : 0.4;
+    limb(ctx, shX, shY, f.x + d * (20 + 34 * reach), shY - 18, 12, s.skin);
+    limb(ctx, shX - d * 6, shY + 6, f.x + d * (16 + 30 * reach), shY - 8, 12, s.skin);
+    if (f.stateFrame > MOVES.bolt.startup) {
+      ctx.fillStyle = f.key === 'ember' ? '#ffcf5e' : '#8fd8ff';
+      ctx.beginPath();
+      ctx.arc(f.x + d * 62, shY - 16, 9 + Math.sin(time * 0.5) * 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (f.state === 'block') {
+    limb(ctx, shX, shY, f.x + d * 26, shY - 26, 13, s.skin);
+    limb(ctx, shX - d * 6, shY + 6, f.x + d * 22, shY - 8, 12, s.skin);
+  } else if (f.state === 'hit') {
+    limb(ctx, shX, shY, f.x - d * 22, shY - 18, 12, s.skin);
+    limb(ctx, shX - d * 6, shY + 6, f.x - d * 18, shY + 14, 12, s.skin);
+  } else if (f.state === 'win') {
+    limb(ctx, shX, shY, f.x + d * 16, shY - 52, 12, s.skin);
+    ellipse(ctx, f.x + d * 16, shY - 56, 9, 9, s.light);
+    limb(ctx, shX - d * 6, shY + 6, f.x - d * 16, shY + 20, 12, s.skin);
+  } else {
+    // Guard: fists up in front of the chin, bobbing with the idle sway.
+    const guard = Math.sin(time * 0.09 + f.x) * 2;
+    limb(ctx, shX, shY, f.x + d * 24, shY - 22 + guard, 13, s.skin);
+    limb(ctx, shX - d * 6, shY + 6, f.x + d * 18, shY - 6 + guard, 12, s.skin);
+  }
+
+  drawHead(ctx, f, f.x + d * 6, headY, lean, false);
+
+  // Tide's scarf and Ember's tail trail behind the body.
+  if (f.key === 'tide') {
+    ctx.strokeStyle = s.trim;
+    ctx.lineWidth = 9;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(f.x - d * 12, shoulderY + 8);
+    ctx.quadraticCurveTo(f.x - d * 58, shoulderY + 18 + Math.sin(time * 0.12) * 7, f.x - d * 92, shoulderY + 34 + Math.sin(time * 0.12 + 1) * 9);
+    ctx.stroke();
+  } else {
+    ctx.fillStyle = '#ff9a3c';
+    ctx.beginPath();
+    ctx.moveTo(f.x - d * 18, hipY + 6);
+    ctx.quadraticCurveTo(f.x - d * 62, hipY - 6 + Math.sin(time * 0.1) * 6, f.x - d * 78, hipY - 34 + Math.sin(time * 0.1 + 1) * 7);
+    ctx.quadraticCurveTo(f.x - d * 52, hipY - 26, f.x - d * 20, hipY - 12);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+// Head and silhouette: Ember's fox ears and flame tuft, Tide's heron crest.
+function drawHead(ctx, f, x, y, lean, lying) {
+  const s = f.spec;
+  const d = f.facing;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(leaning(lean, lying));
+  if (f.key === 'ember') {
+    ctx.fillStyle = s.dark;
+    ctx.beginPath();
+    ctx.moveTo(-14, -12); ctx.lineTo(-20, -38); ctx.lineTo(-4, -20); ctx.closePath(); ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(10, -14); ctx.lineTo(18, -38); ctx.lineTo(24, -14); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = s.light;
+    ctx.beginPath();
+    ctx.moveTo(-13, -14); ctx.lineTo(-17, -30); ctx.lineTo(-6, -19); ctx.closePath(); ctx.fill();
+    // Flame tuft.
+    ctx.fillStyle = '#ffb03c';
+    ctx.beginPath();
+    ctx.moveTo(-16, -14);
+    ctx.quadraticCurveTo(-22, -30, -8, -26);
+    ctx.quadraticCurveTo(-4, -38, 6, -26);
+    ctx.quadraticCurveTo(16, -32, 14, -14);
+    ctx.closePath();
+    ctx.fill();
+  } else {
+    // Swept crest fin.
+    ctx.fillStyle = s.trim;
+    ctx.beginPath();
+    ctx.moveTo(-6, -16);
+    ctx.quadraticCurveTo(-34, -34, -52, -22);
+    ctx.quadraticCurveTo(-30, -18, -8, -8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = s.dark;
+    ctx.beginPath();
+    ctx.moveTo(-12, -16); ctx.lineTo(-20, -26); ctx.lineTo(-2, -20); ctx.closePath(); ctx.fill();
+  }
+  ellipse(ctx, 0, 0, 21, 22, s.skin);
+  // Eyes: determined, looking toward the foe; X eyes when KO'd.
+  if (f.state === 'ko' || lying) {
+    ctx.strokeStyle = '#26221f';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(d * 4 - 5, -6); ctx.lineTo(d * 4 + 5, 2);
+    ctx.moveTo(d * 4 + 5, -6); ctx.lineTo(d * 4 - 5, 2);
+    ctx.stroke();
+  } else {
+    ctx.fillStyle = '#26221f';
+    ctx.beginPath();
+    ctx.arc(d * 7, -3, 3.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(d * 8, -4.5, 1.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // Headband with the fighter's trim colour.
+  ctx.fillStyle = s.trim;
+  ctx.fillRect(-20, -13, 40, 5);
+  ctx.restore();
+}
+
+function leaning(lean, lying) { return lying ? 0 : lean; }
+
+export { BODY_H, BOLT };
