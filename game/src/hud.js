@@ -134,8 +134,11 @@ export function drawHud(ctx, match) {
   ctx.beginPath();
   ctx.arc(cx, 52, 34, 0, Math.PI * 2);
   ctx.fill();
-  ctx.lineWidth = 3;
-  ctx.strokeStyle = '#ffd23e';
+  // The last ten seconds pulse the clock red, so the round running out
+  // is felt at a glance — not just read off a small number.
+  const clockDanger = match.timeLeft <= 10 && !match.suddenDeath && match.phase === 'fight';
+  ctx.lineWidth = clockDanger ? 5 : 3;
+  ctx.strokeStyle = clockDanger ? `rgba(255, 60, 60, ${0.6 + 0.4 * Math.sin(match.time * 0.3)})` : '#ffd23e';
   ctx.stroke();
   ctx.font = 'bold 34px "Trebuchet MS", sans-serif';
   ctx.textAlign = 'center';
