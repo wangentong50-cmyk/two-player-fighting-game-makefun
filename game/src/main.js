@@ -401,6 +401,51 @@ function selfTest() {
     stageShot('guardbreak', m20);
     if (m20.guardBreaks !== 1) issues.push(`guardbreak scene never broke the guard (guardBreaks=${m20.guardBreaks})`);
     if (m20.p2.state !== 'hit') issues.push(`guardbreak scene ended with the defender not staggered (state=${m20.p2.state})`);
+    // Air-block check: holding block in the air guards — the fighter's
+    // state is block while airborne — and a diving kick into that guard
+    // is turned aside for 1 chip damage instead of the full 10.
+    const m21 = createMatch(573);
+    startMatch(m21);
+    for (let f = 0; f < 95; f += 1) stepMatch(m21, idle(), idle());
+    for (let f = 0; f < 70; f += 1) {
+      const a = idle(); a.right = true;
+      const b = idle(); b.left = true;
+      stepMatch(m21, a, b);
+    }
+    for (let f = 0; f < 10; f += 1) {
+      const a = idle();
+      const b = idle();
+      if (f === 0) { a.jump = true; b.jump = true; }
+      if (f >= 1) b.block = true;
+      stepMatch(m21, a, b);
+    }
+    if (m21.p2.state !== 'block' || m21.p2.onGround) {
+      issues.push(`air block never engaged (state=${m21.p2.state} onGround=${m21.p2.onGround})`);
+    }
+    const m21b = createMatch(574);
+    startMatch(m21b);
+    for (let f = 0; f < 95; f += 1) stepMatch(m21b, idle(), idle());
+    for (let f = 0; f < 70; f += 1) {
+      const a = idle(); a.right = true;
+      const b = idle(); b.left = true;
+      stepMatch(m21b, a, b);
+    }
+    for (let f = 0; f < 60; f += 1) {
+      const a = idle();
+      const b = idle();
+      if (f === 0) { a.jump = true; b.jump = true; }
+      else if (f < 30) a.right = true;
+      if (f === 14) a.kick = true;
+      if (f >= 1 && !m21b.p2.onGround) b.block = true;
+      stepMatch(m21b, a, b);
+    }
+    if (m21b.p2.hp !== 99) issues.push(`air block let the kick through (tide hp=${m21b.p2.hp}, expected 99)`);
+    // Scene check: the air-block screenshot scene must end with Tide's
+    // guard turning the diving kick aside for chip damage only.
+    const m22 = createMatch(575);
+    stageShot('airblock', m22);
+    if (m22.p2.hp !== 99) issues.push(`airblock scene did not end on a blocked kick (tide hp=${m22.p2.hp}, expected 99)`);
+    if (m22.phase !== 'fight') issues.push(`airblock scene left the fight (phase=${m22.phase})`);
     renderMatch(ctx, match);
   } catch (err) {
     issues.push(`exception: ${err && err.message ? err.message : String(err)}`);
