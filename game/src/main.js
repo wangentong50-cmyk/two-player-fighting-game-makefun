@@ -538,6 +538,20 @@ function selfTest() {
     if (!m30.paused) issues.push('pause scene never paused the match');
     renderMatch(ctx, m30);
     if (!m30.pausedShown) issues.push('PAUSED banner never drew in the pause scene');
+    // Match-point check: Ember up 1-0 opens round 2 with MATCH POINT
+    // under her health bar — and a fresh match at 0-0 shows none.
+    const m31 = createMatch(585);
+    stageShot('matchpoint', m31);
+    if (m31.round !== 2 || m31.p1.wins !== 1) {
+      issues.push(`matchpoint scene did not reach round 2 at 1-0 (round=${m31.round} wins=${m31.p1.wins}-${m31.p2.wins})`);
+    }
+    renderMatch(ctx, m31);
+    if (!m31.matchPointShown) issues.push('MATCH POINT tag never drew at 1-0');
+    const m31b = createMatch(586);
+    startMatch(m31b);
+    for (let f = 0; f < 30; f += 1) stepMatch(m31b, idle(), idle());
+    renderMatch(ctx, m31b);
+    if (m31b.matchPointShown) issues.push('MATCH POINT tag drew at 0-0');
     renderMatch(ctx, match);
   } catch (err) {
     issues.push(`exception: ${err && err.message ? err.message : String(err)}`);
