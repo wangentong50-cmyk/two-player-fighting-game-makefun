@@ -29,6 +29,7 @@ export function createMatch(seed = 1234) {
     clashes: 0,
     parries: 0,
     throws: 0,
+    guardBreaks: 0,
     // Sudden death: a tied timer drops both fighters to 1 hp and the
     // next clean hit takes the round, instead of a draw.
     suddenDeath: false,
@@ -49,6 +50,7 @@ function fxFor(match) {
     flash: () => fx.flash(),
     parry: () => { match.parries += 1; },
     thrown: () => { match.throws += 1; },
+    guardbreak: () => { match.guardBreaks += 1; },
     // Strikes count as landed hits too, so the stats panel's HITS is
     // every blow that connected — not just the fireballs stepBolts sees.
     hitLanded: () => { match.hitsLanded += 1; },
