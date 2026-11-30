@@ -8,6 +8,7 @@ const PETALS = 26;
 export class Stage {
   constructor(seed = 77) {
     const random = mulberry32(seed);
+    this.koFlash = 0;
     this.petals = [];
     for (let i = 0; i < PETALS; i += 1) {
       this.petals.push({
@@ -27,6 +28,8 @@ export class Stage {
   }
 
   update() {
+    // A K.O. flares the sunset, then the light settles back down.
+    if (this.koFlash > 0) this.koFlash = Math.max(0, this.koFlash - 0.008);
     for (const p of this.petals) {
       p.y += p.speed;
       p.sway += 0.02;
@@ -54,15 +57,16 @@ export class Stage {
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, VIEW.width, VIEW.height);
 
-    // Sun with glow.
+    // Sun with glow — wider and hotter while the K.O. flare burns.
     const sunX = 640;
     const sunY = 330;
-    const glow = ctx.createRadialGradient(sunX, sunY, 10, sunX, sunY, 190);
+    const glowR = 190 + this.koFlash * 170;
+    const glow = ctx.createRadialGradient(sunX, sunY, 10, sunX, sunY, glowR);
     glow.addColorStop(0, 'rgba(255, 214, 130, 0.9)');
     glow.addColorStop(0.4, 'rgba(255, 150, 80, 0.35)');
     glow.addColorStop(1, 'rgba(255, 150, 80, 0)');
     ctx.fillStyle = glow;
-    ctx.fillRect(sunX - 200, sunY - 200, 400, 400);
+    ctx.fillRect(sunX - 200 - this.koFlash * 170, sunY - 200 - this.koFlash * 170, 400 + this.koFlash * 340, 400 + this.koFlash * 340);
     ctx.fillStyle = '#ffe9b0';
     ctx.beginPath();
     ctx.arc(sunX, sunY, 62, 0, Math.PI * 2);
@@ -140,6 +144,12 @@ export class Stage {
     vig.addColorStop(1, 'rgba(20,8,24,0.35)');
     ctx.fillStyle = vig;
     ctx.fillRect(0, 0, VIEW.width, VIEW.height);
+
+    // K.O. flare: a warm wash over the whole stage while it burns.
+    if (this.koFlash > 0) {
+      ctx.fillStyle = `rgba(255, 190, 80, ${this.koFlash * 0.16})`;
+      ctx.fillRect(0, 0, VIEW.width, VIEW.height);
+    }
     void time;
   }
 
