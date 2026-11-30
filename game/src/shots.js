@@ -93,7 +93,55 @@ function superScript() {
   };
 }
 
+// The clash frame: both fighters build meter on blocked jabs, step back
+// for room, and throw fireballs together — the bolts meet mid-screen and
+// cancel in a gold burst with CLASH! on screen. The script reads the
+// match, so it walks back in whenever a blocked jab pushes the fighters
+// apart, and it only fires once both hold 40 meter — a margin above the
+// 30 a bolt costs, so the clash's +10 meter is plainly visible after.
+function clashScript(match) {
+  let jabCount = 0;
+  let lastJabFrame = -100;
+  let backSteps = 0;
+  let fired = false;
+  return (f) => {
+    const i1 = blank();
+    const i2 = blank();
+    if (match.phase !== 'fight') return [i1, i2];
+    if (match.p1.meter < 40 || match.p2.meter < 40) {
+      const gap = match.p2.x - match.p1.x;
+      if (gap > 95) { i1.right = true; i2.left = true; return [i1, i2]; }
+      if (f - lastJabFrame >= 20) {
+        if (jabCount % 2 === 0) { i1.jab = true; i2.block = true; }
+        else { i2.jab = true; i1.block = true; }
+        jabCount += 1;
+        lastJabFrame = f;
+      } else if (jabCount % 2 === 0) { i2.block = true; }
+      else { i1.block = true; }
+      return [i1, i2];
+    }
+    if (!fired) {
+      if (backSteps < 40) { i1.left = true; i2.right = true; backSteps += 1; }
+      else { i1.bolt = true; i2.bolt = true; fired = true; }
+    }
+    return [i1, i2];
+  };
+}
+
 export function stageShot(name, match) {
+  if (name === 'clash') {
+    startMatch(match);
+    stepFrames(match, MATCH.introFrames, null);
+    // Step until the bolts have clashed, then freeze three frames later:
+    // the gold burst and the CLASH! shout are still on screen.
+    const script = clashScript(match);
+    for (let f = 0; f < 20000 && match.clashes < 1; f += 1) {
+      const [i1, i2] = script(f);
+      stepMatch(match, i1, i2);
+    }
+    stepFrames(match, 3, null);
+    return;
+  }
   if (name === 'super') {
     startMatch(match);
     stepFrames(match, MATCH.introFrames, null);
