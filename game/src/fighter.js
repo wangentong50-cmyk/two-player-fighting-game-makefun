@@ -1,7 +1,7 @@
 // One fighter: its state machine (idle, walk, jump, attack, block, hit, KO),
 // its physics, its moves, and its procedurally drawn body. Two fighters share
 // this class; their palettes and silhouettes come from config.js.
-import { ARENA, BOLT, COMBO_WINDOW, COUNTER, FIGHTERS, GROUND_Y, GUARD, MOVES, PARRY, PHYSICS, RAGE, SUPER_BOLT } from './config.js';
+import { ARENA, BOLT, COMBO_WINDOW, COUNTER, FIGHTERS, GROUND_Y, GUARD, MOVES, PARRY, PHYSICS, RAGE, SUPER_BOLT, TAUNT } from './config.js';
 
 const BODY_H = 150;
 const HALF_W = 26;
@@ -86,6 +86,19 @@ export class Fighter {
   get alive() { return this.hp > 0; }
   get front() { return this.x + this.facing * HALF_W; }
   get hurtTop() { return this.y - BODY_H; }
+
+  // Taunt: hold still and mock the foe — the crowd banks meter for it,
+  // but the pose leaves the fighter wide open for 40 frames. Swagger
+  // with a price: a taunt at the wrong moment is a free hit.
+  startTaunt(fx) {
+    this.state = 'taunt';
+    this.stateFrame = 0;
+    this.meter = Math.min(100, this.meter + TAUNT.meterGain);
+    fx.burst(this.x, this.y - 130, '#ffd23e', 10);
+    fx.floatText(this.x, this.y - 195, 'TAUNT!', '#ffd23e');
+    fx.sound('clash');
+    return true;
+  }
 
   startAttack(name, fx) {
     if (name === 'bolt') {
@@ -236,6 +249,14 @@ export class Fighter {
       this.clampPosition(foe);
       return;
     }
+    if (this.state === 'taunt') {
+      // The pose holds for the full taunt: no moving, no blocking, no
+      // attacking — a taunting fighter is a sitting duck until it ends.
+      if (this.stateFrame >= TAUNT.frames) { this.state = 'idle'; this.stateFrame = 0; }
+      this.applyGravity();
+      this.clampPosition(foe);
+      return;
+    }
 
     // Idle / walk / jump / block: read the player's keys.
     const dir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
@@ -276,6 +297,7 @@ export class Fighter {
     else if (input.kick && this.onGround) this.startAttack('kick', fx);
     else if (input.bolt && this.onGround) this.startAttack('bolt', fx);
     else if (input.throw && this.onGround) this.startAttack('throw', fx);
+    else if (input.taunt && this.onGround) this.startTaunt(fx);
     else if (input.kick && !this.onGround && this.state === 'jump') this.startAttack('airkick', fx);
 
     this.applyGravity();
@@ -544,7 +566,7 @@ export function drawFighter(ctx, f, time) {
   } else if (f.state === 'hit') {
     limb(ctx, shX, shY, f.x - d * 22, shY - 18, 12, s.skin);
     limb(ctx, shX - d * 6, shY + 6, f.x - d * 18, shY + 14, 12, s.skin);
-  } else if (f.state === 'win') {
+  } else if (f.state === 'win' || f.state === 'taunt') {
     limb(ctx, shX, shY, f.x + d * 16, shY - 52, 12, s.skin);
     ellipse(ctx, f.x + d * 16, shY - 56, 9, 9, s.light);
     limb(ctx, shX - d * 6, shY + 6, f.x - d * 16, shY + 20, 12, s.skin);
