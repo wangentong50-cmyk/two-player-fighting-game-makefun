@@ -637,6 +637,39 @@ function selfTest() {
     stageShot('perfect', m37);
     if (m37.phase !== 'roundEnd') issues.push(`perfect scene did not reach roundEnd (phase=${m37.phase})`);
     if (!m37.perfect) issues.push('perfect scene KO was not flawless');
+    // First blood check: the first clean hit of the round shouts FIRST
+    // BLOOD! and banks 5 meter for the hitter — and only the first hit.
+    // A jab pays 7 meter on a hit, so the first jab lands at 12.
+    const m38 = createMatch(593);
+    startMatch(m38);
+    for (let f = 0; f < 95; f += 1) stepMatch(m38, idle(), idle());
+    let fb = false;
+    for (let f = 0; f < 600 && !fb; f += 1) {
+      const a = idle(); const b = idle();
+      if (m38.p2.x - m38.p1.x > 60) a.right = true;
+      else a.jab = true;
+      stepMatch(m38, a, b);
+      if (m38.firstBlood) fb = true;
+    }
+    if (!fb) issues.push('first blood never landed');
+    else {
+      if (m38.p1.meter !== 12) issues.push(`first blood paid the wrong meter (meter=${m38.p1.meter}, expected 12)`);
+      const shouted = m38.effects.texts.some((t) => t.text === 'FIRST BLOOD!');
+      if (!shouted) issues.push('first blood did not shout FIRST BLOOD!');
+      // A second clean hit must not pay first blood again: +7 hit
+      // meter only, taking the meter from 12 to 19.
+      for (let f = 0; f < 120 && m38.p1.meter < 19; f += 1) {
+        const a = idle(); a.jab = true;
+        stepMatch(m38, a, idle());
+      }
+      if (m38.p1.meter !== 19) issues.push(`second hit paid first blood again (meter=${m38.p1.meter}, expected 19)`);
+    }
+    // Scene check: the first-blood scene freezes just after the shout,
+    // with the first blood flagged and the meter banked.
+    const m39 = createMatch(594);
+    stageShot('firstblood', m39);
+    if (!m39.firstBlood) issues.push('firstblood scene landed no first blood');
+    if (m39.p1.meter < 12) issues.push(`firstblood scene banked no meter (meter=${m39.p1.meter})`);
     renderMatch(ctx, match);
   } catch (err) {
     issues.push(`exception: ${err && err.message ? err.message : String(err)}`);
