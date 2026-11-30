@@ -396,7 +396,34 @@ function tauntScript(match) {
   };
 }
 
+// The first-blood frame: Ember walks in and lands the round's first
+// clean hit — FIRST BLOOD! shouts over Tide in red.
+function firstbloodScript(match) {
+  return (f) => {
+    const i1 = blank();
+    const i2 = blank();
+    if (match.phase !== 'fight') return [i1, i2];
+    const gap = match.p2.x - match.p1.x;
+    if (gap > 60) { i1.right = true; i2.left = true; return [i1, i2]; }
+    i1.jab = true;
+    return [i1, i2];
+  };
+}
+
 export function stageShot(name, match) {
+  if (name === 'firstblood') {
+    startMatch(match);
+    stepFrames(match, MATCH.introFrames, null);
+    // Freeze 8 frames after the first blood lands: the shout (42
+    // frames) is still full on screen.
+    const script = firstbloodScript(match);
+    for (let f = 0; f < 4000 && !match.firstBlood; f += 1) {
+      const [i1, i2] = script(f);
+      stepMatch(match, i1, i2);
+    }
+    stepFrames(match, 8, null);
+    return;
+  }
   if (name === 'taunt') {
     startMatch(match);
     stepFrames(match, MATCH.introFrames, null);
