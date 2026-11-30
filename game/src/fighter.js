@@ -54,16 +54,20 @@ export class Fighter {
 
   startAttack(name, fx) {
     if (name === 'bolt') {
-      // A full meter turns the fireball into an inferno bolt: it spends
-      // the whole meter, so it is a commitment, not a free upgrade.
+      // A full meter turns the fireball into the fighter's own super: it
+      // spends the whole meter, so it is a commitment, not a free upgrade.
+      // Ember's super is an inferno bolt through the air; Tide's is a
+      // tidal wave along the ground — opposite answers required.
       if (this.meter >= SUPER_BOLT.cost) {
         this.meter -= SUPER_BOLT.cost;
         this.superBolt = true;
+        this.superKind = this.key === 'tide' ? 'wave' : 'bolt';
       } else if (this.meter < MOVES.bolt.cost) {
         return false;
       } else {
         this.meter -= MOVES.bolt.cost;
         this.superBolt = false;
+        this.superKind = 'bolt';
       }
     }
     this.state = 'attack';
@@ -139,7 +143,7 @@ export class Fighter {
       const f = this.stateFrame;
       if (f === move.startup + 1 && this.attack === 'bolt' && !this.attackHasHit) {
         this.attackHasHit = true;
-        fx.bolt(this, this.front + this.facing * 20, this.y - 105, this.superBolt);
+        fx.bolt(this, this.front + this.facing * 20, this.y - 105, this.superBolt, this.superKind);
       }
       if (f > move.startup && f <= move.startup + move.active && !this.attackHasHit) {
         if (this.tryHit(foe, move, fx)) this.attackHasHit = true;
