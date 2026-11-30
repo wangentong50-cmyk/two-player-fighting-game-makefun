@@ -410,7 +410,27 @@ function firstbloodScript(match) {
   };
 }
 
+// The timer-danger frame: a mid-fight trade with the clock staged at
+// 10.5 seconds — the warning fires 30 frames in, and the scene freezes
+// 10 frames after that, red clock pulsing.
+function timerdangerScript() {
+  return (f) => {
+    const i1 = blank();
+    const i2 = blank();
+    if (f < 40) { i1.right = true; i2.left = true; }
+    else if (f % 3 === 0) { i1.jab = true; i2.jab = true; }
+    return [i1, i2];
+  };
+}
+
 export function stageShot(name, match) {
+  if (name === 'timerdanger') {
+    startMatch(match);
+    stepFrames(match, MATCH.introFrames, null);
+    match.timeLeft = 10.5;
+    stepFrames(match, 40, timerdangerScript());
+    return;
+  }
   if (name === 'firstblood') {
     startMatch(match);
     stepFrames(match, MATCH.introFrames, null);
