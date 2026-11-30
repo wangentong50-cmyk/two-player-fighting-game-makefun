@@ -3,7 +3,7 @@
 import { CONTROLS, VIEW } from './config.js';
 import { createMatch, renderMatch, startMatch, stepMatch } from './game.js';
 import { stageShot } from './shots.js';
-import { setMuted, unlockAudio } from './audio.js';
+import { setMuted, toggleMute, isMuted, unlockAudio } from './audio.js';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -35,7 +35,7 @@ window.addEventListener('keydown', (event) => {
   held.add(event.code);
   unlockAudio();
   if (event.code === 'Enter') advance();
-  if (event.code === 'KeyM') setMuted(true);
+  if (event.code === 'KeyM') toggleMute();
 });
 window.addEventListener('keyup', (event) => { held.delete(event.code); });
 canvas.addEventListener('mousedown', () => { unlockAudio(); advance(); });
@@ -48,6 +48,8 @@ function advance() {
 // ---- Screenshot mode: one deterministic frame, then stop. ----
 const shot = params.get('shot');
 if (shot) {
+  // The mute frame mutes first, so the HUD's MUTED tag is in the shot.
+  if (shot === 'mute') toggleMute();
   stageShot(shot, match);
   renderMatch(ctx, match);
   document.title = `shot:${shot}`;
@@ -75,6 +77,11 @@ if (shot) {
 function selfTest() {
   const issues = [];
   try {
+    // Mute toggle check: M used to mute only, never unmute — the key must
+    // flip the sound off and back on again.
+    if (isMuted()) issues.push('sound starts muted');
+    if (!toggleMute() || !isMuted()) issues.push('first M press did not mute');
+    if (toggleMute() || isMuted()) issues.push('second M press did not unmute');
     startMatch(match);
     // Scripted bout: both walk in, trade jabs and kicks, fire bolts.
     const script = (frame) => {
