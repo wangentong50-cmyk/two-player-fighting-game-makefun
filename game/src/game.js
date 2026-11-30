@@ -5,7 +5,7 @@ import { BOLT, CLASH, GROUND_Y, MATCH, MOVES, RAGE, STEP, SUPER_BOLT, TIDE_WAVE,
 import { drawFighter, Fighter } from './fighter.js';
 import { Effects } from './effects.js';
 import { Stage } from './stage.js';
-import { banner, drawHud } from './hud.js';
+import { banner, drawHud, drawMatchStats } from './hud.js';
 import { sfx } from './audio.js';
 
 export function createMatch(seed = 1234) {
@@ -45,6 +45,9 @@ function fxFor(match) {
     flash: () => fx.flash(),
     parry: () => { match.parries += 1; },
     thrown: () => { match.throws += 1; },
+    // Strikes count as landed hits too, so the stats panel's HITS is
+    // every blow that connected — not just the fireballs stepBolts sees.
+    hitLanded: () => { match.hitsLanded += 1; },
     sound: (name) => { if (sfx[name]) sfx[name](); },
     bolt: (owner, x, y, isSuper, kind) => {
       // Tide's super is a tidal wave: it rolls along the ground instead
@@ -84,6 +87,11 @@ export function startMatch(match) {
   match.round = 1;
   match.p1.wins = 0;
   match.p2.wins = 0;
+  // Match stats start at zero and run for the whole match, across rounds.
+  match.p1.dmgDealt = 0;
+  match.p1.maxCombo = 0;
+  match.p2.dmgDealt = 0;
+  match.p2.maxCombo = 0;
   startRound(match);
 }
 
@@ -145,6 +153,7 @@ function stepBolts(match, fx) {
         const before = foe.hp;
         foe.takeHit(MOVES.bolt, b.x, fx, b.damage);
         if (foe.hp < before) match.hitsLanded += 1;
+        b.owner.dmgDealt += before - foe.hp;
         fx.hitstop(MOVES.bolt.hitstop);
         fx.shake(4);
         match.bolts.splice(i, 1);
@@ -162,6 +171,7 @@ function stepBolts(match, fx) {
       const before = foe.hp;
       foe.takeHit(MOVES.bolt, b.x, fx, b.damage);
       if (foe.hp < before) match.hitsLanded += 1;
+      b.owner.dmgDealt += before - foe.hp;
       fx.hitstop(MOVES.bolt.hitstop);
       fx.shake(4);
       match.bolts.splice(i, 1);
@@ -355,6 +365,9 @@ export function renderMatch(ctx, match) {
   } else if (match.phase === 'matchEnd') {
     const w = match.winner;
     banner(ctx, `${w.spec.name} WINS!`, `${w.spec.title} · Press Enter to play again`, Math.min(1, match.phaseFrame / 30), '#ffd23e');
+    // The match's story in numbers: who dealt what, whose best combo,
+    // and how the whole match played out.
+    drawMatchStats(ctx, match);
   }
 
   // KO flash: a white blink over everything, fading fast.
