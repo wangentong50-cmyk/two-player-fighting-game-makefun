@@ -1,7 +1,7 @@
 // The match: its phases (title, intro, fight, round end, match end), the
 // round timer, projectiles, and the single step that advances everything.
 // main.js wires this to the browser; shots.js drives it script-first.
-import { BOLT, CLASH, GROUND_Y, MATCH, MOVES, RAGE, STEP, SUPER_BOLT, TIDE_WAVE, VIEW } from './config.js';
+import { BOLT, CLASH, FIRST_BLOOD, GROUND_Y, MATCH, MOVES, RAGE, STEP, SUPER_BOLT, TIDE_WAVE, VIEW } from './config.js';
 import { drawFighter, Fighter } from './fighter.js';
 import { Effects } from './effects.js';
 import { Stage } from './stage.js';
@@ -44,6 +44,8 @@ export function createMatch(seed = 1234) {
     finalRoundShown: false,
     // Set when the MATCH POINT tag has been drawn under a health bar.
     matchPointShown: false,
+    // First blood: the first clean hit of the round. Reset each round.
+    firstBlood: false,
     // PERFECT: the round's winner took no damage at all. perfectWinner
     // carries a full meter into the next round as the crowd's reward.
     perfect: false,
@@ -68,6 +70,16 @@ function fxFor(match) {
     // Strikes count as landed hits too, so the stats panel's HITS is
     // every blow that connected — not just the fireballs stepBolts sees.
     hitLanded: () => { match.hitsLanded += 1; },
+    // First blood: the first clean hit of the round shouts over the
+    // victim and banks a small meter bonus for the hitter — once per
+    // round, and only for a real hit, never a blocked blow.
+    firstBlood: (attacker, x, y) => {
+      if (match.firstBlood) return;
+      match.firstBlood = true;
+      attacker.meter = Math.min(100, attacker.meter + FIRST_BLOOD.meterGain);
+      fx.floatText(x, y - 220, 'FIRST BLOOD!', '#ff5340');
+      sfx.clash();
+    },
     sound: (name) => { if (sfx[name]) sfx[name](); },
     bolt: (owner, x, y, isSuper, kind) => {
       // Tide's super is a tidal wave: it rolls along the ground instead
@@ -127,6 +139,7 @@ export function startRound(match) {
   match.roundWinner = null;
   match.endKind = null;
   match.perfect = false;
+  match.firstBlood = false;
   // A PERFECT in the last round carries a full meter into this one —
   // the crowd's roar, banked. Spent once: the next round starts clean.
   if (match.perfectWinner) {
@@ -189,7 +202,7 @@ function stepBolts(match, fx) {
       if (hit) {
         const before = foe.hp;
         foe.takeHit(MOVES.bolt, b.x, fx, b.damage);
-        if (foe.hp < before) match.hitsLanded += 1;
+        if (foe.hp < before) { match.hitsLanded += 1; fx.firstBlood(b.owner, foe.x, foe.y); }
         b.owner.dmgDealt += before - foe.hp;
         fx.hitstop(MOVES.bolt.hitstop);
         fx.shake(4);
@@ -207,7 +220,7 @@ function stepBolts(match, fx) {
     if (hit) {
       const before = foe.hp;
       foe.takeHit(MOVES.bolt, b.x, fx, b.damage);
-      if (foe.hp < before) match.hitsLanded += 1;
+      if (foe.hp < before) { match.hitsLanded += 1; fx.firstBlood(b.owner, foe.x, foe.y); }
       b.owner.dmgDealt += before - foe.hp;
       fx.hitstop(MOVES.bolt.hitstop);
       fx.shake(4);
