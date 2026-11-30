@@ -72,6 +72,12 @@ export const TIDE_WAVE = { damage: 14, speed: 6, cost: 100, radius: 30, color: '
 // job instead of sitting on a lead.
 export const RAGE = { hpBelow: 25, damageMul: 1.5, meterMul: 2 };
 
+// Guard break: a block is not a wall to hide behind forever — five
+// blocked strikes inside a short window shatter the guard, and the
+// defender staggers wide open. A parry never counts toward it, so the
+// timed answer stays clean, and the chain fades if the pressure stops.
+export const GUARD = { breakAfter: 5, window: 150, stun: 45 };
+
 // Fireball clash: two opposing bolts that meet mid-air cancel in a burst
 // of sparks and feed both fighters' meters — a fireball war builds the
 // super, so throwing fireballs at each other is a real decision, not a
