@@ -4,7 +4,7 @@
 [![rank](https://make.fun/badge/best-two-player-fighting-game-20261129-1200/wangentong50-cmyk/two-player-fighting-game-makefun/rank.svg)](https://make.fun/bounty/best-two-player-fighting-game-20261129-1200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-two-player-fighting-game-20261129-1200)
 [![reward](https://make.fun/badge/best-two-player-fighting-game-20261129-1200/wangentong50-cmyk/two-player-fighting-game-makefun/reward.svg)](https://make.fun/bounty/best-two-player-fighting-game-20261129-1200?utm_source=github&utm_medium=readme&utm_campaign=best-two-player-fighting-game-20261129-1200)
 
-Ember vs Tide — a complete two-player fighting game on one keyboard. Two original fighters (Ember the fox flame, Tide the heron current) duel on a floating island dojo at sunset: health bars, a 60-second round timer, best-of-three rounds, jabs, kicks, blocks, timed parries, combos, counter hits, a meter-fed fireball with a super bolt, hit-stop, sparks and a K.O. finish. Everything is drawn in code; the game runs from static files with no network request.
+Ember vs Tide — a complete two-player fighting game on one keyboard. Two original fighters (Ember the fox flame, Tide the heron current) duel on a floating island dojo at sunset: health bars, a 60-second round timer, best-of-three rounds, jabs, kicks, blocks, timed parries, combos, counter hits, a meter-fed fireball with a super bolt, fireball clashes that feed both fighters' meters, hit-stop, sparks and a K.O. finish. Everything is drawn in code; the game runs from static files with no network request.
 
 ## Run it
 
