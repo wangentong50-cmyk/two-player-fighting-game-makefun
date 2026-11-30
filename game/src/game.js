@@ -34,6 +34,8 @@ export function createMatch(seed = 1234) {
     // next clean hit takes the round, instead of a draw.
     suddenDeath: false,
     suddenFrame: 0,
+    // Set when the versus splash has been drawn this round.
+    vsShown: false,
   };
 }
 
@@ -391,6 +393,24 @@ export function renderMatch(ctx, match) {
   } else if (match.phase === 'intro') {
     if (match.phaseFrame < MATCH.fightFrames) {
       banner(ctx, `ROUND ${match.round}`, null, match.phaseFrame / MATCH.fightFrames);
+      // Versus splash: the two names face off under the round banner,
+      // so every round opens on the match-up, not just a number.
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 46px "Trebuchet MS", sans-serif';
+      ctx.lineWidth = 7;
+      ctx.strokeStyle = 'rgba(20,6,16,0.85)';
+      ctx.strokeText('EMBER', VIEW.width / 2 - 230, 400);
+      ctx.fillStyle = '#ff7a3c';
+      ctx.fillText('EMBER', VIEW.width / 2 - 230, 400);
+      ctx.strokeText('TIDE', VIEW.width / 2 + 230, 400);
+      ctx.fillStyle = '#3fa9f5';
+      ctx.fillText('TIDE', VIEW.width / 2 + 230, 400);
+      ctx.font = 'bold 30px "Trebuchet MS", sans-serif';
+      ctx.lineWidth = 6;
+      ctx.strokeText('VS', VIEW.width / 2, 396);
+      ctx.fillStyle = '#ffe9a8';
+      ctx.fillText('VS', VIEW.width / 2, 396);
+      match.vsShown = true;
     } else {
       banner(ctx, 'FIGHT!', null, (match.phaseFrame - MATCH.fightFrames) / (MATCH.introFrames - MATCH.fightFrames), '#ffd23e');
     }
