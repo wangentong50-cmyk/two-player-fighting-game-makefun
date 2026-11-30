@@ -10,7 +10,7 @@
 // jump-in air kicks with steerable jumps, a meter-fed fireball, each
 // fighter's own super (Ember's inferno bolt, Tide's tidal wave — jump it),
 // blocks, parries, throws that beat blocks, rage at low health, combos, counter hits, fireball clashes that feed both
-// meters, hit-stop, particles and a sunset island stage, all drawn in code. Put 3 or 4 PNG or JPEG screenshots in
+// meters, and a match-stats breakdown on the winner's screen, hit-stop, particles and a sunset island stage, all drawn in code. Put 3 or 4 PNG or JPEG screenshots in
 // screenshots/ (the first by name is the cover) and run it.
 //
 // Serve it locally with `node serve.ts`, then open http://localhost:8080.
