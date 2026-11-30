@@ -128,7 +128,87 @@ function clashScript(match) {
   };
 }
 
+// The supers frame: both fighters build a full meter on blocked jabs,
+// step back, and spend it — Tide's tidal wave rolls in along the ground
+// while Ember jumps it and answers with her inferno bolt, frozen with
+// both supers on screen at once.
+function supersScript(match) {
+  const JAB_EVERY = 24;
+  const BLOCK_LEAD = 4;
+  let jabCount = 0;
+  let lastJabFrame = -100;
+  let backSteps = 0;
+  let charged = false;
+  let waveFired = false;
+  let jumped = false;
+  let boltFired = false;
+  return (f) => {
+    const i1 = blank();
+    const i2 = blank();
+    if (match.phase !== 'fight') return [i1, i2];
+    // Phase A: fill both meters on blocked jabs. Two traps here. First,
+    // the hit is read during the attacker's update, so the defender's
+    // state from the previous frame is what counts — and a block held
+    // 8 frames or less is a parry (the attacker staggers and the rhythm
+    // breaks), so the defender starts blocking BLOCK_LEAD frames before
+    // the jab and the jab only fires once the defender's block is old
+    // enough (blockFrame >= BLOCK_LEAD). Second, the phase is latched:
+    // once both meters are full we never come back, even after Tide
+    // spends his whole meter on the wave.
+    if (!charged) {
+      if (match.p1.meter >= 100 && match.p2.meter >= 100) { charged = true; }
+      else {
+        const defender = jabCount % 2 === 0 ? match.p2 : match.p1;
+        const defInput = jabCount % 2 === 0 ? i2 : i1;
+        const atkInput = jabCount % 2 === 0 ? i1 : i2;
+        const gap = match.p2.x - match.p1.x;
+        // Hold the block while the foe is mid-swing. This must be read
+        // off the fighters' actual states, not the jab counter: the
+        // counter flips to the next jab the frame the punch starts, so a
+        // counter-based rule stops blocking the defender of the punch
+        // still in the air.
+        if (match.p2.state === 'attack') i1.block = true;
+        if (match.p1.state === 'attack') i2.block = true;
+        // Start the next block early, but only once in range, or the
+        // defender blocks forever and nobody ever walks in.
+        if (gap <= 95 && f >= lastJabFrame + JAB_EVERY - BLOCK_LEAD) defInput.block = true;
+        if (f - lastJabFrame >= JAB_EVERY && gap <= 95 && defender.blockFrame >= BLOCK_LEAD) {
+          atkInput.jab = true;
+          jabCount += 1;
+          lastJabFrame = f;
+        } else if (gap > 95 && !defInput.block) {
+          i1.right = true;
+          i2.left = true;
+        }
+        return [i1, i2];
+      }
+    }
+    if (backSteps < 40) { i1.left = true; i2.right = true; backSteps += 1; return [i1, i2]; }
+    if (!waveFired) { i2.bolt = true; waveFired = true; return [i1, i2]; }
+    const wave = match.bolts.find((b) => b.isWave);
+    if (wave && !jumped && wave.x - match.p1.x < 150) { i1.jump = true; jumped = true; return [i1, i2]; }
+    if (jumped && match.p1.onGround && !boltFired) { i1.bolt = true; boltFired = true; }
+    return [i1, i2];
+  };
+}
+
 export function stageShot(name, match) {
+  if (name === 'supers') {
+    startMatch(match);
+    stepFrames(match, MATCH.introFrames, null);
+    // Step until Ember's inferno bolt is in flight while Tide's wave is
+    // still rolling, then freeze four frames later: both supers, one frame.
+    const script = supersScript(match);
+    for (let f = 0; f < 20000; f += 1) {
+      const [i1, i2] = script(f);
+      stepMatch(match, i1, i2);
+      const bolt = match.bolts.some((b) => b.isSuper && !b.isWave);
+      const wave = match.bolts.some((b) => b.isWave);
+      if (bolt && wave) break;
+    }
+    stepFrames(match, 4, null);
+    return;
+  }
   if (name === 'clash') {
     startMatch(match);
     stepFrames(match, MATCH.introFrames, null);
