@@ -479,6 +479,15 @@ function selfTest() {
     if (m25.phase !== 'roundEnd' || m25.endKind !== 'time') {
       issues.push(`time-up round did not end on time (phase=${m25.phase} kind=${m25.endKind})`);
     }
+    // Versus-splash check: the intro draws ROUND 1 with EMBER VS TIDE
+    // beneath it, and the render flags that it did.
+    const m26 = createMatch(579);
+    stageShot('intro', m26);
+    if (m26.phase !== 'intro' || m26.phaseFrame !== 40) {
+      issues.push(`intro scene froze in the wrong state (phase=${m26.phase} frame=${m26.phaseFrame})`);
+    }
+    renderMatch(ctx, m26);
+    if (!m26.vsShown) issues.push('versus splash never drew in the intro');
     renderMatch(ctx, match);
   } catch (err) {
     issues.push(`exception: ${err && err.message ? err.message : String(err)}`);
