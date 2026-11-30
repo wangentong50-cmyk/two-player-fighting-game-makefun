@@ -751,6 +751,13 @@ function selfTest() {
     stageShot('doublejump', m46);
     if (!(m46.p1.state === 'attack' && m46.p1.attack === 'airkick')) issues.push(`doublejump scene froze outside the dive (state=${m46.p1.state} attack=${m46.p1.attack})`);
     if (m46.p1.jumpsUsed !== 2) issues.push(`doublejump scene spent the wrong jump count (jumpsUsed=${m46.p1.jumpsUsed})`);
+    // Win quote check: the winner's screen draws a quote that fits
+    // the winner — Ember's fire or Tide's current.
+    const m47 = createMatch(602);
+    stageShot('win', m47);
+    if (m47.phase !== 'matchEnd') issues.push(`win scene did not reach matchEnd (phase=${m47.phase})`);
+    renderMatch(ctx, m47);
+    if (!m47.winQuoteShown) issues.push('winner screen never drew the win quote');
     renderMatch(ctx, match);
   } catch (err) {
     issues.push(`exception: ${err && err.message ? err.message : String(err)}`);
