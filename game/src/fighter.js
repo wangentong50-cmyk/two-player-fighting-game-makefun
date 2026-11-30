@@ -165,6 +165,11 @@ export class Fighter {
       this.facing = dir;
       this.walkPhase += 0.35;
       this.vx = dir * this.spec.walkSpeed;
+    } else if (dir !== 0 && !this.onGround) {
+      // Air steering: a jump can be steered in the air, so a jump-in is
+      // an approach, not a coin flip — at 70% of walk speed, so the
+      // defender still has time to answer it.
+      this.vx = dir * this.spec.walkSpeed * 0.7;
     } else {
       if (this.onGround) this.state = 'idle';
       this.vx = 0;
@@ -179,6 +184,7 @@ export class Fighter {
     if (input.jab && this.onGround) this.startAttack('jab', fx);
     else if (input.kick && this.onGround) this.startAttack('kick', fx);
     else if (input.bolt && this.onGround) this.startAttack('bolt', fx);
+    else if (input.kick && !this.onGround && this.state === 'jump') this.startAttack('airkick', fx);
 
     this.applyGravity();
     this.x += this.vx;
@@ -195,7 +201,11 @@ export class Fighter {
     const reach = this.front + this.facing * range;
     const foeFront = foe.x + foe.facing * HALF_W;
     const inRange = this.facing === 1 ? reach >= foeFront : reach <= foeFront;
-    const vertical = foe.hurtTop < this.y - 30 && foe.y > this.y - BODY_H - 40;
+    // A diving kick drops onto the foe from above, so its window opens
+    // higher than a standing blow's: the foot, not the chest, is the hit.
+    const vertical = this.attack === 'airkick'
+      ? foe.hurtTop < this.y + 40 && foe.y > this.y - BODY_H - 40
+      : foe.hurtTop < this.y - 30 && foe.y > this.y - BODY_H - 40;
     if (!inRange || !vertical) return false;
     // Counter hit: the foe is still winding up their own attack, so the
     // blow lands clean — more damage, a longer freeze, a shout on screen.
@@ -225,6 +235,9 @@ export class Fighter {
       this.combo += 1;
       this.comboTimer = COMBO_WINDOW;
       if (this.combo >= 2) fx.floatText(this.x, this.y - 210, `${this.combo} HITS!`, '#ffd23e');
+    }
+    if (result === 'hit' && this.attack === 'airkick') {
+      fx.floatText(foe.x, foe.y - 225, 'AIR KICK!', '#ffd23e');
     }
     this.meter = Math.min(100, this.meter + move.meter);
     fx.hitstop(move.hitstop);
@@ -285,7 +298,8 @@ export function drawFighter(ctx, f, time) {
   const d = f.facing;
   const bob = f.state === 'idle' ? Math.sin(time * 0.09 + f.x) * 2.5 : 0;
   const crouch = f.state === 'block' ? 10 : f.state === 'hit' ? 4 : 0;
-  const lean = f.state === 'hit' ? -0.22 * d : f.state === 'walk' ? 0.08 * d : 0;
+  const lean = f.state === 'hit' ? -0.22 * d : f.state === 'walk' ? 0.08 * d
+    : f.state === 'attack' && f.attack === 'airkick' ? 0.18 * d : 0;
   const hipY = f.y - 62 + crouch;
   const shoulderY = f.y - 112 + crouch + bob;
   const headY = f.y - 136 + crouch + bob;
@@ -312,13 +326,20 @@ export function drawFighter(ctx, f, time) {
 
   // Legs.
   const swing = f.state === 'walk' ? Math.sin(f.walkPhase) * 22 : 0;
-  const airTuck = f.state === 'jump' ? 26 : 0;
+  const airTuck = f.state === 'jump' || (f.state === 'attack' && f.attack === 'airkick') ? 26 : 0;
   const frontFootX = f.x + d * (18 + swing);
   const backFootX = f.x - d * (16 - swing);
   limb(ctx, f.x - d * 8, hipY, f.x - d * 14, f.y - 26 - airTuck * 0.4, 15, s.dark);
   limb(ctx, f.x - d * 14, f.y - 26 - airTuck * 0.4, backFootX, f.y - 4, 13, s.cloth);
   limb(ctx, f.x + d * 8, hipY, f.x + d * 12, f.y - 26 - airTuck, 15, s.dark);
-  if (f.state === 'attack' && f.attack === 'kick') {
+  if (f.state === 'attack' && f.attack === 'airkick') {
+    const move = MOVES.airkick;
+    const ext = f.stateFrame > move.startup ? 1 : 0.3;
+    // Diving kick: the leg drives down-forward, foot first, while the
+    // other leg tucks up under the body.
+    limb(ctx, f.x + d * 12, f.y - 26 - airTuck, f.x + d * (34 + 66 * ext), f.y - 44 + 34 * ext, 14, s.cloth);
+    ellipse(ctx, f.x + d * (38 + 66 * ext), f.y - 44 + 34 * ext, 12, 9, s.trim);
+  } else if (f.state === 'attack' && f.attack === 'kick') {
     const move = MOVES.kick;
     const ext = f.stateFrame > move.startup ? 1 : 0.3;
     limb(ctx, f.x + d * 12, f.y - 26 - airTuck, f.x + d * (30 + 78 * ext), f.y - 96, 14, s.cloth);
