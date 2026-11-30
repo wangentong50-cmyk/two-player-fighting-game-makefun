@@ -97,6 +97,20 @@ export function drawHud(ctx, match) {
   pips(ctx, leftX + 60, 104, p1.wins, '#ffd23e');
   pips(ctx, rightX - 60, 104, p2.wins, '#ffd23e');
 
+  // Rage tag: a fighter on their last quarter of health hits 50% harder
+  // and builds meter twice as fast — the tag says so under their bar.
+  const ragePulse = 0.6 + 0.4 * Math.sin(match.time * 0.3);
+  ctx.font = 'bold 20px "Trebuchet MS", sans-serif';
+  ctx.fillStyle = `rgba(255, 83, 64, ${ragePulse})`;
+  if (p1.raging) {
+    ctx.textAlign = 'left';
+    ctx.fillText('RAGE!', leftX + 116, 111);
+  }
+  if (p2.raging) {
+    ctx.textAlign = 'right';
+    ctx.fillText('RAGE!', rightX - 116, 111);
+  }
+
   // Timer.
   const cx = VIEW.width / 2;
   ctx.fillStyle = 'rgba(10, 6, 14, 0.85)';
