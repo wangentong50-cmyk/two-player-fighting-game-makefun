@@ -254,6 +254,36 @@ function selfTest() {
     const m11 = createMatch(562);
     stageShot('throw', m11);
     if (m11.throws !== 1) issues.push(`throw scene never landed the grab (throws=${m11.throws})`);
+    // Rage check: a fighter at 25 hp or less is raging — a jab hits 50%
+    // harder (5 -> 8) and builds meter twice as fast (7 -> 14).
+    const m12 = createMatch(563);
+    startMatch(m12);
+    for (let f = 0; f < 95; f += 1) stepMatch(m12, idle(), idle());
+    for (let f = 0; f < 70; f += 1) {
+      const a = idle(); a.right = true;
+      const b = idle(); b.left = true;
+      stepMatch(m12, a, b);
+    }
+    m12.p1.hp = 20;
+    if (!m12.p1.raging) issues.push('rage never triggered at 20 hp');
+    if (m12.p2.raging) issues.push('rage triggered on a healthy fighter');
+    const hpBefore = m12.p2.hp;
+    const meterBefore = m12.p1.meter;
+    for (let f = 0; f < 30; f += 1) {
+      const a = idle();
+      const b = idle();
+      if (f === 0) a.jab = true;
+      stepMatch(m12, a, b);
+    }
+    if (m12.p2.hp !== hpBefore - 8) issues.push(`raging jab damage wrong (tide hp=${m12.p2.hp}, expected ${hpBefore - 8})`);
+    if (m12.p1.meter < meterBefore + 14) issues.push(`rage meter gain not doubled (meter=${m12.p1.meter}, expected >= ${meterBefore + 14})`);
+    if (!m12.p1.raged) issues.push('rage shout never fired on entering rage');
+    // Scene check: the rage screenshot scene must end in a K.O. with
+    // Ember raging — the comeback and the finish in one frame.
+    const m13 = createMatch(564);
+    stageShot('rage', m13);
+    if (m13.phase !== 'roundEnd' || m13.p2.hp !== 0) issues.push(`rage scene did not end in a K.O. (phase=${m13.phase} tide hp=${m13.p2.hp})`);
+    if (!m13.p1.raging) issues.push('rage scene ended with Ember not raging');
     renderMatch(ctx, match);
   } catch (err) {
     issues.push(`exception: ${err && err.message ? err.message : String(err)}`);
