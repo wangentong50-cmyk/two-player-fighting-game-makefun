@@ -29,6 +29,10 @@ export function createMatch(seed = 1234) {
     clashes: 0,
     parries: 0,
     throws: 0,
+    // Sudden death: a tied timer drops both fighters to 1 hp and the
+    // next clean hit takes the round, instead of a draw.
+    suddenDeath: false,
+    suddenFrame: 0,
   };
 }
 
@@ -100,6 +104,8 @@ export function startRound(match) {
   match.p2.reset(900, -1);
   match.bolts = [];
   match.timeLeft = MATCH.roundSeconds;
+  match.suddenDeath = false;
+  match.suddenFrame = 0;
   match.phase = 'intro';
   match.phaseFrame = 0;
   match.roundWinner = null;
@@ -222,6 +228,7 @@ export function stepMatch(match, input1, input2) {
       sfx.round();
     }
   } else if (match.phase === 'fight') {
+    if (match.suddenDeath) match.suddenFrame += 1;
     if (!frozen) {
       match.timeLeft -= STEP;
       stepFighters(match, input1, input2, fx);
@@ -232,8 +239,24 @@ export function stepMatch(match, input1, input2) {
       endRound(match, p1.alive ? p1 : p2, 'ko');
     } else if (match.timeLeft <= 0) {
       match.timeLeft = 0;
-      if (p1.hp === p2.hp) endRound(match, null, 'draw');
-      else endRound(match, p1.hp > p2.hp ? p1 : p2, 'time');
+      if (p1.hp === p2.hp && !match.suddenDeath) {
+        // Sudden death: a tied timer does not end the round — both
+        // fighters drop to 1 hp and the next clean hit takes it. A
+        // blocked blow still only chips, so it cannot steal the round.
+        match.suddenDeath = true;
+        match.suddenFrame = 0;
+        match.p1.hp = 1;
+        match.p2.hp = 1;
+        fx.floatText(VIEW.width / 2, 190, 'SUDDEN DEATH!', '#ff5340');
+        fx.burst(VIEW.width / 2, 300, '#ff5340', 18);
+        fx.hitstop(6);
+        fx.shake(6);
+        fx.sound('clash');
+      } else if (!match.suddenDeath) {
+        if (p1.hp === p2.hp) endRound(match, null, 'draw');
+        else endRound(match, p1.hp > p2.hp ? p1 : p2, 'time');
+      }
+      // In sudden death the clock stays at 0 and the fight goes on.
     }
   } else if (match.phase === 'roundEnd') {
     match.phaseFrame += 1;
@@ -315,6 +338,12 @@ export function renderMatch(ctx, match) {
 
   drawHud(ctx, match);
 
+  // Sudden death, announced: for a second and a half the banner says
+  // the next hit wins, while both health bars sit at a sliver.
+  if (match.phase === 'fight' && match.suddenDeath && match.suddenFrame < 90) {
+    banner(ctx, 'SUDDEN DEATH', 'NEXT HIT WINS', Math.min(1, match.suddenFrame / 30), '#ff5340');
+  }
+
   if (match.phase === 'title') {
     ctx.textAlign = 'center';
     ctx.font = 'bold 92px "Trebuchet MS", sans-serif';
@@ -345,11 +374,13 @@ export function renderMatch(ctx, match) {
     ctx.fillText('THROWS BEAT BLOCKS — STRIKES BEAT THROWS', VIEW.width / 2, 444);
     ctx.fillStyle = '#ff8a7a';
     ctx.fillText('LOW HEALTH WAKES RAGE — HARDER HITS, FASTER METER', VIEW.width / 2, 470);
+    ctx.fillStyle = '#d6f6ff';
+    ctx.fillText('TIED TIMER? SUDDEN DEATH — NEXT HIT WINS', VIEW.width / 2, 496);
     const blink = 0.6 + 0.4 * Math.sin(match.time * 0.12);
     ctx.globalAlpha = blink;
     ctx.font = 'bold 26px "Trebuchet MS", sans-serif';
     ctx.fillStyle = '#ffe9a8';
-    ctx.fillText('PRESS ENTER OR CLICK TO FIGHT', VIEW.width / 2, 504);
+    ctx.fillText('PRESS ENTER OR CLICK TO FIGHT', VIEW.width / 2, 530);
     ctx.globalAlpha = 1;
   } else if (match.phase === 'intro') {
     if (match.phaseFrame < MATCH.fightFrames) {
