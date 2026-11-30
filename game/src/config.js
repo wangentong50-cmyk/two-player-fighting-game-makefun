@@ -78,6 +78,12 @@ export const RAGE = { hpBelow: 25, damageMul: 1.5, meterMul: 2 };
 // timed answer stays clean, and the chain fades if the pressure stops.
 export const GUARD = { breakAfter: 5, window: 150, stun: 45 };
 
+// Taunt: showboating pays — hold still and mock the foe for 40 frames
+// and the crowd's roar banks meter. The catch is the pose: a taunting
+// fighter cannot move, block or attack, so a taunt at the wrong moment
+// is a free hit for the opponent. Swagger with a price.
+export const TAUNT = { frames: 40, meterGain: 25 };
+
 // Fireball clash: two opposing bolts that meet mid-air cancel in a burst
 // of sparks and feed both fighters' meters — a fireball war builds the
 // super, so throwing fireballs at each other is a real decision, not a
@@ -88,8 +94,8 @@ export const BOLT = { speed: 7.5, radius: 15, life: 240 };
 
 // Keys: player 1 on the left hand, player 2 on the arrows + punctuation.
 export const CONTROLS = {
-  p1: { left: 'KeyA', right: 'KeyD', jump: 'KeyW', block: 'KeyS', jab: 'KeyF', kick: 'KeyG', bolt: 'KeyH', throw: 'KeyJ' },
-  p2: { left: 'ArrowLeft', right: 'ArrowRight', jump: 'ArrowUp', block: 'ArrowDown', jab: 'Comma', kick: 'Period', bolt: 'Slash', throw: 'Semicolon' },
+  p1: { left: 'KeyA', right: 'KeyD', jump: 'KeyW', block: 'KeyS', jab: 'KeyF', kick: 'KeyG', bolt: 'KeyH', throw: 'KeyJ', taunt: 'KeyT' },
+  p2: { left: 'ArrowLeft', right: 'ArrowRight', jump: 'ArrowUp', block: 'ArrowDown', jab: 'Comma', kick: 'Period', bolt: 'Slash', throw: 'Semicolon', taunt: 'Quote' },
 };
 
 export const FIGHTERS = {
