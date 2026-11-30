@@ -367,6 +367,22 @@ function comboScript(match) {
 }
 
 export function stageShot(name, match) {
+  if (name === 'matchpoint') {
+    // Ember takes round 1, and round 2 opens with her one round from
+    // the match: MATCH POINT under her health bar, ROUND 2 above.
+    startMatch(match);
+    stepFrames(match, MATCH.introFrames, null);
+    const script = koScript(match);
+    for (let f = 0; f < 20000 && match.phase !== 'roundEnd'; f += 1) {
+      const [i1, i2] = script(f);
+      stepMatch(match, i1, i2);
+    }
+    for (let f = 0; f < 20000 && match.phase !== 'intro'; f += 1) {
+      stepMatch(match, blank(), blank());
+    }
+    stepFrames(match, 30, null);
+    return;
+  }
   if (name === 'pause') {
     // Freeze mid-fight with the pause on: jabs and kicks have already
     // traded, a fireball is in the air, and PAUSED sits over it all.
