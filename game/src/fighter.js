@@ -1,7 +1,7 @@
 // One fighter: its state machine (idle, walk, jump, attack, block, hit, KO),
 // its physics, its moves, and its procedurally drawn body. Two fighters share
 // this class; their palettes and silhouettes come from config.js.
-import { ARENA, BOLT, COMBO_WINDOW, COUNTER, FIGHTERS, GROUND_Y, MOVES, PARRY, PHYSICS, RAGE, SUPER_BOLT } from './config.js';
+import { ARENA, BOLT, COMBO_WINDOW, COUNTER, FIGHTERS, GROUND_Y, GUARD, MOVES, PARRY, PHYSICS, RAGE, SUPER_BOLT } from './config.js';
 
 const BODY_H = 150;
 const HALF_W = 26;
@@ -28,6 +28,10 @@ export class Fighter {
     this.combo = 0;
     this.comboTimer = 0;
     this.raged = false;
+    // Guard break: blocked strikes pile up on the guard — five inside a
+    // short window shatter it, and the chain fades if the pressure stops.
+    this.blockChain = 0;
+    this.blockChainTimer = 0;
     // Match stats: damage actually dealt and best combo of the match.
     // They live on the fighter for the whole match: reset() leaves them
     // alone and startMatch zeroes them, so the winner's screen can tell
@@ -53,6 +57,8 @@ export class Fighter {
     this.combo = 0;
     this.comboTimer = 0;
     this.raged = false;
+    this.blockChain = 0;
+    this.blockChainTimer = 0;
   }
 
   // Rage: down to the last quarter of health, the fighter hits 50%
@@ -107,6 +113,28 @@ export class Fighter {
       }
       this.hp = Math.max(1, this.hp - 1);
       this.meter = Math.min(100, this.meter + 4 * (this.raging ? RAGE.meterMul : 1));
+      // Guard break: the fifth blocked strike inside the window shatters
+      // the guard — a long stagger, wide open for a punish. A parry never
+      // reaches this branch, so the timed answer stays clean.
+      this.blockChain += 1;
+      this.blockChainTimer = GUARD.window;
+      if (this.blockChain >= GUARD.breakAfter) {
+        this.blockChain = 0;
+        this.blockChainTimer = 0;
+        this.combo = 0;
+        this.comboTimer = 0;
+        this.state = 'hit';
+        this.stateFrame = 0;
+        this.hitstun = GUARD.stun;
+        this.vx = Math.sign(this.x - fromX) * 3;
+        fx.burst(this.front, this.y - 95, '#ff5340', 20);
+        fx.floatText(this.x, this.y - 195, 'GUARD BREAK!', '#ff5340');
+        fx.hitstop(8);
+        fx.shake(10);
+        fx.sound('clash');
+        fx.guardbreak();
+        return 'guardbreak';
+      }
       this.state = 'hit';
       this.stateFrame = 0;
       this.hitstun = move.blockstun;
@@ -147,6 +175,11 @@ export class Fighter {
     if (this.comboTimer > 0) {
       this.comboTimer -= 1;
       if (this.comboTimer === 0) this.combo = 0;
+    }
+    // A guard under no pressure recovers: the break chain fades.
+    if (this.blockChainTimer > 0) {
+      this.blockChainTimer -= 1;
+      if (this.blockChainTimer === 0) this.blockChain = 0;
     }
     if (this.state === 'ko') {
       this.vx *= 0.9;
@@ -285,7 +318,7 @@ export class Fighter {
     this.meter = Math.min(100, this.meter + move.meter * (this.raging ? RAGE.meterMul : 1));
     fx.hitstop(move.hitstop);
     fx.shake(damage >= 9 ? 7 : 4);
-    return result === 'hit' || result === 'blocked';
+    return result === 'hit' || result === 'blocked' || result === 'guardbreak';
   }
 
   tryThrow(foe, fx) {
