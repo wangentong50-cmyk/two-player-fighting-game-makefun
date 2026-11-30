@@ -367,6 +367,15 @@ function comboScript(match) {
 }
 
 export function stageShot(name, match) {
+  if (name === 'pause') {
+    // Freeze mid-fight with the pause on: jabs and kicks have already
+    // traded, a fireball is in the air, and PAUSED sits over it all.
+    startMatch(match);
+    stepFrames(match, MATCH.introFrames, null);
+    stepFrames(match, 320, fightScript);
+    match.paused = true;
+    return;
+  }
   if (name === 'doubleko') {
     // Both fighters at a sliver, two fireballs already in flight toward
     // each other — they land on the same step, and the round is a draw.
