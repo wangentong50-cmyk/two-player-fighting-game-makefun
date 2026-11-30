@@ -1,7 +1,7 @@
 // One fighter: its state machine (idle, walk, jump, attack, block, hit, KO),
 // its physics, its moves, and its procedurally drawn body. Two fighters share
 // this class; their palettes and silhouettes come from config.js.
-import { ARENA, BOLT, COMBO_WINDOW, COUNTER, FIGHTERS, GROUND_Y, GUARD, MOVES, PARRY, PHYSICS, RAGE, SUPER_BOLT, TAUNT } from './config.js';
+import { ARENA, BOLT, COMBO_WINDOW, COUNTER, FIGHTERS, GROUND_Y, GUARD, MOVES, PARRY, PHYSICS, RAGE, SUPER_BOLT, TAUNT, WALL_SPLAT } from './config.js';
 
 const BODY_H = 150;
 const HALF_W = 26;
@@ -185,6 +185,16 @@ export class Fighter {
     fx.spark(this.front, this.y - 95, '#ffe066', 12);
     fx.floatText(this.x, this.y - 165, `-${damage}`, '#ffffff');
     fx.sound(damage >= 9 ? 'kick' : 'jab');
+    // Wall splat: a heavy blow that lands while the fighter is already
+    // pinned against the arena wall sticks them there — extra stun and
+    // a white burst, so the corner is a danger zone, not a safe place.
+    if (damage >= WALL_SPLAT.minDamage && (this.x <= ARENA.left + 4 || this.x >= ARENA.right - 4)) {
+      this.hitstun += WALL_SPLAT.extraStun;
+      fx.burst(this.x, this.y - 90, '#ffffff', 14);
+      fx.floatText(this.x, this.y - 200, 'WALL SPLAT!', '#ffffff');
+      fx.shake(8);
+      fx.wallsplat();
+    }
     return 'hit';
   }
 
