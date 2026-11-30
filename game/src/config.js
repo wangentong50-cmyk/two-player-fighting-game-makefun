@@ -49,6 +49,12 @@ export const COMBO_WINDOW = 90;
 // worth the wait. It spends the whole meter, so it is a commitment.
 export const SUPER_BOLT = { damage: 14, radius: 22, speed: 9, cost: 100, color: '#ffd23e', core: '#fff3c4' };
 
+// Fireball clash: two opposing bolts that meet mid-air cancel in a burst
+// of sparks and feed both fighters' meters — a fireball war builds the
+// super, so throwing fireballs at each other is a real decision, not a
+// stall. The burst, the shout and the freeze make the moment read.
+export const CLASH = { meterGain: 10, hitstop: 6, shake: 5, whiteBurst: 18, goldBurst: 18 };
+
 export const BOLT = { speed: 7.5, radius: 15, life: 240 };
 
 // Keys: player 1 on the left hand, player 2 on the arrows + punctuation.
