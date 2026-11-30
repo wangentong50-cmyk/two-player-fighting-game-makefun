@@ -1,7 +1,7 @@
 // The HUD: angled health bars with chip damage, names, the round timer,
 // round pips, super meters, and the big centre announcements (ROUND 1,
 // FIGHT!, K.O., the winner). All of it is canvas text and shapes.
-import { VIEW } from './config.js';
+import { MATCH, VIEW } from './config.js';
 import { isMuted } from './audio.js';
 
 const BAR_W = 480;
@@ -97,6 +97,22 @@ export function drawHud(ctx, match) {
   ctx.fillText(p2.spec.name, rightX - 6, 84);
   pips(ctx, leftX + 60, 104, p1.wins, '#ffd23e');
   pips(ctx, rightX - 60, 104, p2.wins, '#ffd23e');
+
+  // Match point: one round away from taking the match, and the HUD says
+  // so under the leader's health bar — the whole room knows the stakes.
+  const mpPulse = 0.65 + 0.35 * Math.sin(match.time * 0.3);
+  ctx.font = 'bold 16px "Trebuchet MS", sans-serif';
+  ctx.fillStyle = `rgba(255, 210, 62, ${mpPulse})`;
+  if (p1.wins === MATCH.roundsToWin - 1) {
+    ctx.textAlign = 'left';
+    ctx.fillText('MATCH POINT', leftX + 6, 130);
+    match.matchPointShown = true;
+  }
+  if (p2.wins === MATCH.roundsToWin - 1) {
+    ctx.textAlign = 'right';
+    ctx.fillText('MATCH POINT', rightX - 6, 130);
+    match.matchPointShown = true;
+  }
 
   // Rage tag: a fighter on their last quarter of health hits 50% harder
   // and builds meter twice as fast — the tag says so under their bar.
