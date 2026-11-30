@@ -32,6 +32,12 @@ export const MOVES = {
   // while the fighter falls, so a jump-in is a real approach — it beats
   // a fireball war, and a standing jab on the way up beats it back.
   airkick: { startup: 6, active: 8, recovery: 6, range: 104, damage: 10, hitstun: 18, blockstun: 11, hitstop: 6, meter: 10, push: 3.0 },
+  // The throw is a close grab that ignores block and tosses the foe into
+  // the air — the answer to a fighter who only ever blocks. It whiffs
+  // against a foe in the air (jump it) and its 7-frame startup loses to a
+  // fast jab, so the triangle is complete: strikes beat throws, throws
+  // beat blocks, blocks beat strikes. A match-up you can learn.
+  throw:  { startup: 7, active: 2, recovery: 16, range: 84,  damage: 12, hitstun: 30, blockstun: 0,  hitstop: 8, meter: 12, push: 4.5 },
   // The special is a projectile: the attacker recovers while the bolt flies.
   bolt:  { startup: 15, active: 2,  recovery: 22, range: 0,  damage: 8,  hitstun: 16, blockstun: 10, hitstop: 5, meter: 0,  push: 2.6, cost: 30 },
 };
@@ -69,8 +75,8 @@ export const BOLT = { speed: 7.5, radius: 15, life: 240 };
 
 // Keys: player 1 on the left hand, player 2 on the arrows + punctuation.
 export const CONTROLS = {
-  p1: { left: 'KeyA', right: 'KeyD', jump: 'KeyW', block: 'KeyS', jab: 'KeyF', kick: 'KeyG', bolt: 'KeyH' },
-  p2: { left: 'ArrowLeft', right: 'ArrowRight', jump: 'ArrowUp', block: 'ArrowDown', jab: 'Comma', kick: 'Period', bolt: 'Slash' },
+  p1: { left: 'KeyA', right: 'KeyD', jump: 'KeyW', block: 'KeyS', jab: 'KeyF', kick: 'KeyG', bolt: 'KeyH', throw: 'KeyJ' },
+  p2: { left: 'ArrowLeft', right: 'ArrowRight', jump: 'ArrowUp', block: 'ArrowDown', jab: 'Comma', kick: 'Period', bolt: 'Slash', throw: 'Semicolon' },
 };
 
 export const FIGHTERS = {
