@@ -65,6 +65,13 @@ export const SUPER_BOLT = { damage: 14, radius: 22, speed: 9, cost: 100, color: 
 // demand opposite answers, and the match-up has a real decision in it.
 export const TIDE_WAVE = { damage: 14, speed: 6, cost: 100, radius: 30, color: '#3fa9f5', core: '#d6f6ff' };
 
+// Rage: a fighter down to their last quarter of health fights back
+// harder — 50% more damage and twice the meter gain, with a red aura and
+// a shout on screen. A beating is not the end of the round: the fighter
+// behind gets a real comeback, and the fighter ahead has to finish the
+// job instead of sitting on a lead.
+export const RAGE = { hpBelow: 25, damageMul: 1.5, meterMul: 2 };
+
 // Fireball clash: two opposing bolts that meet mid-air cancel in a burst
 // of sparks and feed both fighters' meters — a fireball war builds the
 // super, so throwing fireballs at each other is a real decision, not a
