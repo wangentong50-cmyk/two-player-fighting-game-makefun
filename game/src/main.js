@@ -354,6 +354,53 @@ function selfTest() {
     if (m18.phase !== 'fight' || m18.p1.hp !== 1 || m18.p2.hp !== 1) {
       issues.push(`sudden scene froze in the wrong state (phase=${m18.phase} p1hp=${m18.p1.hp} p2hp=${m18.p2.hp})`);
     }
+    // Guard-break check: five blocked jabs inside the window shatter the
+    // guard — the defender staggers long, down five chip damage — while
+    // four blocked jabs leave the guard standing.
+    const m19 = createMatch(570);
+    startMatch(m19);
+    for (let f = 0; f < 95; f += 1) stepMatch(m19, idle(), idle());
+    for (let f = 0; f < 70; f += 1) {
+      const a = idle(); a.right = true;
+      const b = idle(); b.left = true;
+      stepMatch(m19, a, b);
+    }
+    let broke = false;
+    for (let f = 0; f < 200 && !broke; f += 1) {
+      const a = idle();
+      const b = idle();
+      b.block = true;
+      if (f > 40 && f % 25 === 0) a.jab = true;
+      stepMatch(m19, a, b);
+      if (m19.guardBreaks === 1) broke = true;
+    }
+    if (!broke) issues.push('guard never broke under five blocked jabs');
+    if (m19.p2.hp !== 95) issues.push(`guard-break chip wrong (tide hp=${m19.p2.hp}, expected 95)`);
+    if (m19.p2.state !== 'hit') issues.push(`guard break did not stagger the defender (state=${m19.p2.state})`);
+    if (m19.p2.hitstun !== 45) issues.push(`guard-break stagger wrong (hitstun=${m19.p2.hitstun}, expected 45)`);
+    const m19b = createMatch(571);
+    startMatch(m19b);
+    for (let f = 0; f < 95; f += 1) stepMatch(m19b, idle(), idle());
+    for (let f = 0; f < 70; f += 1) {
+      const a = idle(); a.right = true;
+      const b = idle(); b.left = true;
+      stepMatch(m19b, a, b);
+    }
+    for (let f = 0; f < 145; f += 1) {
+      const a = idle();
+      const b = idle();
+      b.block = true;
+      if (f > 40 && f % 25 === 0) a.jab = true;
+      stepMatch(m19b, a, b);
+    }
+    if (m19b.guardBreaks !== 0) issues.push(`guard broke early (guardBreaks=${m19b.guardBreaks})`);
+    if (m19b.p2.hp !== 96) issues.push(`four blocked jabs chip wrong (tide hp=${m19b.p2.hp}, expected 96)`);
+    // Scene check: the guard-break screenshot scene must end with the
+    // guard shattered and the defender staggered under the shout.
+    const m20 = createMatch(572);
+    stageShot('guardbreak', m20);
+    if (m20.guardBreaks !== 1) issues.push(`guardbreak scene never broke the guard (guardBreaks=${m20.guardBreaks})`);
+    if (m20.p2.state !== 'hit') issues.push(`guardbreak scene ended with the defender not staggered (state=${m20.p2.state})`);
     renderMatch(ctx, match);
   } catch (err) {
     issues.push(`exception: ${err && err.message ? err.message : String(err)}`);
