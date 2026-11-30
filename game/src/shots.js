@@ -285,7 +285,36 @@ function rageScript(match) {
   };
 }
 
+// The sudden-death frame: both fighters turtle for the whole round, so
+// the timer runs out tied — then both health bars sit at a sliver under
+// the SUDDEN DEATH banner, and the next hit takes the round.
+function suddenScript(match) {
+  return (f) => {
+    const i1 = blank();
+    const i2 = blank();
+    if (match.phase !== 'fight') return [i1, i2];
+    if (match.suddenDeath) return [i1, i2];
+    const gap = match.p2.x - match.p1.x;
+    if (gap > 95) { i1.right = true; i2.left = true; }
+    else { i1.block = true; i2.block = true; }
+    return [i1, i2];
+  };
+}
+
 export function stageShot(name, match) {
+  if (name === 'sudden') {
+    startMatch(match);
+    stepFrames(match, MATCH.introFrames, null);
+    const script = suddenScript(match);
+    for (let f = 0; f < 20000 && !match.suddenDeath; f += 1) {
+      const [i1, i2] = script(f);
+      stepMatch(match, i1, i2);
+    }
+    // Freeze 45 frames into sudden death: the banner is still up, both
+    // fighters are alive at 1 hp, and the SD clock reads in the HUD.
+    stepFrames(match, 45, null);
+    return;
+  }
   if (name === 'rage') {
     startMatch(match);
     stepFrames(match, MATCH.introFrames, null);
