@@ -22,6 +22,9 @@ export function unlockAudio() {
 }
 
 export function setMuted(value) { muted = value; }
+// M toggles the sound: one key to hush the dojo, the same key to bring
+// it back — the old binding only ever muted, never unmuted.
+export function toggleMute() { muted = !muted; return muted; }
 export function isMuted() { return muted; }
 
 function tone(freq, dur, type, gain, slideTo) {
