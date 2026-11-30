@@ -78,6 +78,11 @@ export const RAGE = { hpBelow: 25, damageMul: 1.5, meterMul: 2 };
 // timed answer stays clean, and the chain fades if the pressure stops.
 export const GUARD = { breakAfter: 5, window: 150, stun: 45 };
 
+// Double jump: one more jump in the air, slightly weaker than the
+// first — a second chance to reach a jump-in or escape a corner, but
+// only once per airtime. Landing resets the count.
+export const DOUBLE_JUMP = { velocityMul: 0.92 };
+
 // Wall splat: a heavy blow that lands while the fighter is already
 // pinned against the arena wall sticks them there — extra stun and a
 // white burst, so the corner is a danger zone, not a safe place.
