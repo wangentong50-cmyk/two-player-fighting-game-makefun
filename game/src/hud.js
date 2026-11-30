@@ -155,6 +155,49 @@ export function drawHud(ctx, match) {
   }
 }
 
+// The winner's screen, in numbers: each fighter's damage dealt and best
+// combo for the match, then how the whole match played out — hits,
+// fireballs, clashes, parries and throws. The match's story, not just
+// its last frame.
+export function drawMatchStats(ctx, match) {
+  const { p1, p2 } = match;
+  const cx = VIEW.width / 2;
+  const top = 392;
+  const w = 640;
+  const h = 158;
+  ctx.save();
+  ctx.fillStyle = 'rgba(10, 6, 14, 0.78)';
+  ctx.strokeStyle = 'rgba(255, 210, 62, 0.85)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(cx - w / 2, top, w, h, 12);
+  ctx.fill();
+  ctx.stroke();
+  ctx.textAlign = 'center';
+  ctx.font = 'bold 22px "Trebuchet MS", sans-serif';
+  ctx.fillStyle = '#ffe9a8';
+  ctx.fillText('MATCH STATS', cx, top + 32);
+  const row = (f, y, color) => {
+    ctx.font = 'bold 20px "Trebuchet MS", sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = color;
+    ctx.fillText(f.spec.name, cx - w / 2 + 28, y);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(`${f.dmgDealt} damage  ·  best combo ${f.maxCombo}`, cx + w / 2 - 28, y);
+  };
+  row(p1, top + 66, '#ff7a3c');
+  row(p2, top + 98, '#3fa9f5');
+  ctx.font = '18px "Trebuchet MS", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#d6f6ff';
+  ctx.fillText(
+    `HITS ${match.hitsLanded}  ·  FIREBALLS ${match.boltsFired}  ·  CLASHES ${match.clashes}  ·  PARRIES ${match.parries}  ·  THROWS ${match.throws}`,
+    cx, top + 134,
+  );
+  ctx.restore();
+}
+
 // Big centre text with a scale-in pop and a dark outline.
 export function banner(ctx, text, sub, progress, color = '#ffffff') {
   const cx = VIEW.width / 2;
