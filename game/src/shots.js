@@ -686,6 +686,22 @@ export function stageShot(name, match) {
     stepFrames(match, 60, null);
     return;
   }
+  if (name === 'perfect') {
+    startMatch(match);
+    stepFrames(match, MATCH.introFrames, null);
+    // Tide never attacks in koScript, so Ember's KO is flawless — the
+    // roundEnd banner reads PERFECT! and the meter carry is banked.
+    const script = koScript(match);
+    for (let f = 0; f < 4000; f += 1) {
+      const [i1, i2] = script(f);
+      stepMatch(match, i1, i2);
+      if (match.phase === 'roundEnd') break;
+    }
+    // Freeze 30 frames into roundEnd: the PERFECT! banner is up and
+    // the loser is down on the ground.
+    stepFrames(match, 30, null);
+    return;
+  }
   if (name === 'ko') {
     startMatch(match);
     stepFrames(match, MATCH.introFrames, null);
