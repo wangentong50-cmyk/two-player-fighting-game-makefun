@@ -34,6 +34,10 @@ export function createMatch(seed = 1234) {
     // next clean hit takes the round, instead of a draw.
     suddenDeath: false,
     suddenFrame: 0,
+    // Pause: P freezes the match mid-action; the loop keeps rendering.
+    paused: false,
+    // Set when the PAUSED banner has been drawn.
+    pausedShown: false,
     // Set when the versus splash has been drawn this round.
     vsShown: false,
     // Set when the FINAL ROUND banner has been drawn.
@@ -224,6 +228,9 @@ function stepBolts(match, fx) {
 
 // One fixed 1/60 s step. `input1`/`input2` are edge-triggered for this frame.
 export function stepMatch(match, input1, input2) {
+  // Paused: nothing advances — not the timer, not the fighters, not the
+  // projectiles. The renderer still draws the frozen frame + PAUSED.
+  if (match.paused) return;
   match.time += 1;
   const fx = fxFor(match);
   const frozen = match.effects.hitstopFrames > 0;
@@ -353,6 +360,12 @@ export function renderMatch(ctx, match) {
   // the next hit wins, while both health bars sit at a sliver.
   if (match.phase === 'fight' && match.suddenDeath && match.suddenFrame < 90) {
     banner(ctx, 'SUDDEN DEATH', 'NEXT HIT WINS', Math.min(1, match.suddenFrame / 30), '#ff5340');
+  }
+
+  // Paused: the match is frozen mid-action under a PAUSED banner.
+  if (match.paused) {
+    banner(ctx, 'PAUSED', 'Press P to resume', 1, '#ffe9a8');
+    match.pausedShown = true;
   }
 
   if (match.phase === 'title') {
