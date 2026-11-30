@@ -28,6 +28,10 @@ export const PHYSICS = {
 export const MOVES = {
   jab:   { startup: 4,  active: 3,  recovery: 9,  range: 84,  damage: 5,  hitstun: 13, blockstun: 8,  hitstop: 4, meter: 7,  push: 1.6 },
   kick:  { startup: 10, active: 4,  recovery: 15, range: 120, damage: 9,  hitstun: 18, blockstun: 11, hitstop: 6, meter: 10, push: 3.2 },
+  // The air kick is a diving kick, only in the air: a long active window
+  // while the fighter falls, so a jump-in is a real approach — it beats
+  // a fireball war, and a standing jab on the way up beats it back.
+  airkick: { startup: 6, active: 8, recovery: 6, range: 104, damage: 10, hitstun: 18, blockstun: 11, hitstop: 6, meter: 10, push: 3.0 },
   // The special is a projectile: the attacker recovers while the bolt flies.
   bolt:  { startup: 15, active: 2,  recovery: 22, range: 0,  damage: 8,  hitstun: 16, blockstun: 10, hitstop: 5, meter: 0,  push: 2.6, cost: 30 },
 };
