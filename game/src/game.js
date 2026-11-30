@@ -119,6 +119,8 @@ function endRound(match, winner, kind) {
   match.endKind = kind;
   match.phase = 'roundEnd';
   match.phaseFrame = 0;
+  // A K.O. flares the sunset: the stage itself answers the finish.
+  if (kind === 'ko') match.stage.koFlash = 1;
   if (winner) {
     winner.wins += 1;
     if (winner.state !== 'ko') { winner.state = 'win'; winner.stateFrame = 0; }
