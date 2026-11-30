@@ -347,7 +347,39 @@ function airblockScript(match) {
   };
 }
 
+// The combo frame: Ember lands three quick jabs — 3 HITS, 15 damage —
+// then lets the combo timer run out, and the total pops up above her:
+// "3 HITS · 15 DMG", the combo's story in one line.
+function comboScript(match) {
+  let jabs = 0;
+  let lastJab = -100;
+  return (f) => {
+    const i1 = blank();
+    const i2 = blank();
+    if (match.phase !== 'fight') return [i1, i2];
+    const gap = match.p2.x - match.p1.x;
+    if (gap > 90) { i1.right = true; i2.left = true; return [i1, i2]; }
+    if (jabs < 3 && f - lastJab >= 25 && match.p1.state === 'idle') {
+      i1.jab = true; jabs += 1; lastJab = f;
+    }
+    return [i1, i2];
+  };
+}
+
 export function stageShot(name, match) {
+  if (name === 'combo') {
+    startMatch(match);
+    stepFrames(match, MATCH.introFrames, null);
+    const script = comboScript(match);
+    for (let f = 0; f < 20000 && !match.p1.comboShown; f += 1) {
+      const [i1, i2] = script(f);
+      stepMatch(match, i1, i2);
+    }
+    // Freeze 10 frames after the total pops: the gold "3 HITS · 15 DMG"
+    // line is still full above Ember.
+    stepFrames(match, 10, null);
+    return;
+  }
   if (name === 'airblock') {
     startMatch(match);
     stepFrames(match, MATCH.introFrames, null);
