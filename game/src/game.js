@@ -1,7 +1,7 @@
 // The match: its phases (title, intro, fight, round end, match end), the
 // round timer, projectiles, and the single step that advances everything.
 // main.js wires this to the browser; shots.js drives it script-first.
-import { BOLT, GROUND_Y, MATCH, MOVES, STEP, SUPER_BOLT, VIEW } from './config.js';
+import { BOLT, CLASH, GROUND_Y, MATCH, MOVES, STEP, SUPER_BOLT, VIEW } from './config.js';
 import { drawFighter, Fighter } from './fighter.js';
 import { Effects } from './effects.js';
 import { Stage } from './stage.js';
@@ -26,6 +26,7 @@ export function createMatch(seed = 1234) {
     time: 0,
     hitsLanded: 0,
     boltsFired: 0,
+    clashes: 0,
     parries: 0,
   };
 }
@@ -105,7 +106,10 @@ function stepFighters(match, input1, input2, fx) {
 function stepBolts(match, fx) {
   const { p1, p2 } = match;
   for (let i = match.bolts.length - 1; i >= 0; i -= 1) {
+    // A clash below splices two bolts at once, so an index this loop
+    // still means to visit can already be gone — skip it, don't crash.
     const b = match.bolts[i];
+    if (!b) continue;
     b.x += b.vx;
     b.life -= 1;
     fx.trail(b.x, b.y, b.owner.key === 'ember' ? '#ff9a3c' : '#5ec8ff');
@@ -127,8 +131,19 @@ function stepBolts(match, fx) {
       if (j === i) continue;
       const other = match.bolts[j];
       if (other.owner !== b.owner && Math.abs(other.x - b.x) < b.radius + other.radius) {
-        fx.burst(b.x, b.y, '#ffffff', 14);
+        // Fireball clash: the bolts cancel mid-air in a gold-white burst
+        // with a shout, a freeze and a shake — and both fighters bank
+        // meter, so a fireball war feeds the super instead of stalling.
+        const cx = (b.x + other.x) / 2;
+        fx.burst(cx, b.y, '#ffffff', CLASH.whiteBurst);
+        fx.burst(cx, b.y, '#ffd23e', CLASH.goldBurst);
+        fx.floatText(cx, b.y - 60, 'CLASH!', '#ffd23e');
+        fx.hitstop(CLASH.hitstop);
+        fx.shake(CLASH.shake);
         fx.sound('clash');
+        match.p1.meter = Math.min(100, match.p1.meter + CLASH.meterGain);
+        match.p2.meter = Math.min(100, match.p2.meter + CLASH.meterGain);
+        match.clashes += 1;
         match.bolts.splice(Math.max(i, j), 1);
         match.bolts.splice(Math.min(i, j), 1);
         clashed = true;
@@ -245,6 +260,8 @@ export function renderMatch(ctx, match) {
     ctx.font = 'bold 22px "Trebuchet MS", sans-serif';
     ctx.fillStyle = '#ffe9a8';
     ctx.fillText('FIRST TO 2 ROUNDS WINS THE MATCH', VIEW.width / 2, 344);
+    ctx.fillStyle = '#d6f6ff';
+    ctx.fillText('FIREBALLS CLASH MID-AIR — BOTH FIGHTERS GAIN METER', VIEW.width / 2, 372);
     const blink = 0.6 + 0.4 * Math.sin(match.time * 0.12);
     ctx.globalAlpha = blink;
     ctx.font = 'bold 26px "Trebuchet MS", sans-serif';
