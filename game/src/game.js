@@ -42,6 +42,8 @@ export function createMatch(seed = 1234) {
     vsShown: false,
     // Set when the FINAL ROUND banner has been drawn.
     finalRoundShown: false,
+    // Set when the MATCH POINT tag has been drawn under a health bar.
+    matchPointShown: false,
   };
 }
 
