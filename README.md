@@ -12,7 +12,7 @@ Ember vs Tide — a complete two-player fighting game on one keyboard. Two origi
 node serve.ts
 ```
 
-Then open http://localhost:8080 — P1 plays with A/D/W/S + F (punch) + G (kick) + H (fireball) + J (throw), P2 with the arrow keys + , (punch) + . (kick) + / (fireball) + ; (throw). Kick in the air for a diving kick, and hold A/D (or ←/→) mid-jump to steer the jump. Throws beat blocks, strikes beat throws. Press Enter to start.
+Then open http://localhost:8080 — P1 plays with A/D/W/S + F (punch) + G (kick) + H (fireball) + J (throw), P2 with the arrow keys + , (punch) + . (kick) + / (fireball) + ; (throw). Kick in the air for a diving kick, and hold A/D (or ←/→) mid-jump to steer the jump. Throws beat blocks, strikes beat throws. Press Enter to start, P to pause, M to mute.
 
 ---
 
