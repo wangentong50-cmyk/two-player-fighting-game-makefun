@@ -249,7 +249,56 @@ function throwScript(match) {
   };
 }
 
+// The rage frame: Tide beats Ember down to her last quarter of health,
+// Ember's RAGE! wakes with the red aura — then she turns it around and
+// finishes the round with one raging kick. The comeback and the K.O. in
+// a single frame.
+function rageScript(match) {
+  let phase = 'soften';
+  return (f) => {
+    const i1 = blank();
+    const i2 = blank();
+    if (match.phase !== 'fight') return [i1, i2];
+    const gap = match.p2.x - match.p1.x;
+    if (phase === 'soften') {
+      // Tide jabs Ember down below 25 hp; Ember stands and takes it.
+      if (match.p1.hp <= 25) { phase = 'wear'; return [i1, i2]; }
+      if (gap > 85) { i1.right = true; i2.left = true; return [i1, i2]; }
+      if (f % 24 === 0) i2.jab = true;
+      return [i1, i2];
+    }
+    if (phase === 'wear') {
+      // Ember, raging now, wears Tide down to one raging kick from a K.O.
+      if (match.p2.hp <= 12) { phase = 'finish'; return [i1, i2]; }
+      if (gap > 100) { i1.right = true; return [i1, i2]; }
+      if (match.p1.state === 'idle') {
+        if (f % 3 === 0) i1.kick = true;
+        else if (f % 3 === 1) i1.jab = true;
+      }
+      if (f % 5 === 0) i2.block = true;
+      return [i1, i2];
+    }
+    // Finish: one raging kick ends the round.
+    if (gap > 130) i1.right = true;
+    else if (match.p1.state === 'idle') i1.kick = true;
+    return [i1, i2];
+  };
+}
+
 export function stageShot(name, match) {
+  if (name === 'rage') {
+    startMatch(match);
+    stepFrames(match, MATCH.introFrames, null);
+    const script = rageScript(match);
+    for (let f = 0; f < 20000 && match.phase !== 'roundEnd'; f += 1) {
+      const [i1, i2] = script(f);
+      stepMatch(match, i1, i2);
+    }
+    // Freeze 8 frames into the round end: the K.O. banner is full size
+    // and Ember's red rage aura and the RAGE! shout are still on screen.
+    stepFrames(match, 8, null);
+    return;
+  }
   if (name === 'throw') {
     startMatch(match);
     stepFrames(match, MATCH.introFrames, null);
