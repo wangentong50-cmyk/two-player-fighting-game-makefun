@@ -311,6 +311,49 @@ function selfTest() {
     if (m15.phase !== 'matchEnd' || !m15.winner) issues.push(`win scene did not end the match (phase=${m15.phase})`);
     if (m15.p1.dmgDealt + m15.p2.dmgDealt <= 0) issues.push('win scene recorded no damage dealt');
     if (m15.p1.maxCombo < 1 && m15.p2.maxCombo < 1) issues.push('win scene recorded no combo');
+    // Sudden-death check: a tied timer drops both fighters to 1 hp
+    // instead of a draw, and the next clean hit takes the round.
+    const m16 = createMatch(567);
+    startMatch(m16);
+    for (let f = 0; f < 95; f += 1) stepMatch(m16, idle(), idle());
+    for (let f = 0; f < 70; f += 1) {
+      const a = idle(); a.right = true;
+      const b = idle(); b.left = true;
+      stepMatch(m16, a, b);
+    }
+    m16.timeLeft = 0.05;
+    for (let f = 0; f < 10; f += 1) stepMatch(m16, idle(), idle());
+    if (!m16.suddenDeath) issues.push('tied timer did not start sudden death');
+    if (m16.p1.hp !== 1 || m16.p2.hp !== 1) issues.push(`sudden death did not set both fighters to 1 hp (p1=${m16.p1.hp} p2=${m16.p2.hp})`);
+    if (m16.phase !== 'fight') issues.push(`sudden death ended the round early (phase=${m16.phase})`);
+    // The sudden-death trigger freezes the fight for 6 frames, and a jab
+    // pressed inside the freeze is lost — so the jab goes in after it.
+    for (let f = 0; f < 60 && m16.phase === 'fight'; f += 1) {
+      const a = idle();
+      if (f === 10) a.jab = true;
+      stepMatch(m16, a, idle());
+    }
+    if (m16.phase !== 'roundEnd' || m16.roundWinner !== m16.p1) issues.push(`next hit did not take the sudden-death round (phase=${m16.phase} winner=${m16.roundWinner?.key})`);
+    // A non-tied timer still ends the round on time, as before.
+    const m17 = createMatch(568);
+    startMatch(m17);
+    for (let f = 0; f < 95; f += 1) stepMatch(m17, idle(), idle());
+    m17.p1.hp = 60;
+    m17.p2.hp = 50;
+    m17.timeLeft = 0.05;
+    for (let f = 0; f < 10; f += 1) stepMatch(m17, idle(), idle());
+    if (m17.phase !== 'roundEnd' || m17.endKind !== 'time' || m17.roundWinner !== m17.p1) {
+      issues.push(`non-tied timer did not end the round on time (phase=${m17.phase} kind=${m17.endKind})`);
+    }
+    if (m17.suddenDeath) issues.push('non-tied timer wrongly started sudden death');
+    // Scene check: the sudden-death screenshot scene must reach sudden
+    // death with both fighters alive at 1 hp.
+    const m18 = createMatch(569);
+    stageShot('sudden', m18);
+    if (!m18.suddenDeath) issues.push('sudden scene never reached sudden death');
+    if (m18.phase !== 'fight' || m18.p1.hp !== 1 || m18.p2.hp !== 1) {
+      issues.push(`sudden scene froze in the wrong state (phase=${m18.phase} p1hp=${m18.p1.hp} p2hp=${m18.p2.hp})`);
+    }
     renderMatch(ctx, match);
   } catch (err) {
     issues.push(`exception: ${err && err.message ? err.message : String(err)}`);
