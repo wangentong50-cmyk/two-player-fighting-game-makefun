@@ -25,6 +25,7 @@ function readInput(controls) {
     jab: pressed.has(controls.jab),
     kick: pressed.has(controls.kick),
     bolt: pressed.has(controls.bolt),
+    throw: pressed.has(controls.throw),
   };
 }
 
@@ -79,7 +80,7 @@ function selfTest() {
     const script = (frame) => {
       // The first 95 frames are the ROUND 1 intro; the fight starts after.
       const f = frame - 95;
-      const i1 = { left: false, right: false, jump: false, block: false, jab: false, kick: false, bolt: false };
+      const i1 = { left: false, right: false, jump: false, block: false, jab: false, kick: false, bolt: false, throw: false };
       const i2 = { ...i1 };
       if (f < 0) return [i1, i2];
       if (f < 60) { i1.right = true; i2.left = true; }
@@ -110,7 +111,7 @@ function selfTest() {
     if (match.effects.particles.length < 0) issues.push('unreachable');
     // Parry check: a fresh match, Tide blocks a blink before Ember's
     // kick lands — the blow must be parried, Ember staggered, Tide unhurt.
-    const idle = () => ({ left: false, right: false, jump: false, block: false, jab: false, kick: false, bolt: false });
+    const idle = () => ({ left: false, right: false, jump: false, block: false, jab: false, kick: false, bolt: false, throw: false });
     const m2 = createMatch(777);
     startMatch(m2);
     for (let f = 0; f < 95; f += 1) stepMatch(m2, idle(), idle());
@@ -212,6 +213,47 @@ function selfTest() {
     const m8 = createMatch(559);
     stageShot('airkick', m8);
     if (m8.phase !== 'roundEnd' || m8.p2.hp !== 0) issues.push(`airkick scene did not end in a K.O. (phase=${m8.phase} tide hp=${m8.p2.hp})`);
+    // Throw check: a throw grabs a blocking foe clean through the block —
+    // 12 damage, the foe tossed into the air — and a jumping foe is out
+    // of reach, so the throw whiffs and the jumper is unhurt.
+    const m9 = createMatch(560);
+    startMatch(m9);
+    for (let f = 0; f < 95; f += 1) stepMatch(m9, idle(), idle());
+    for (let f = 0; f < 70; f += 1) {
+      const a = idle(); a.right = true;
+      const b = idle(); b.left = true;
+      stepMatch(m9, a, b);
+    }
+    for (let f = 0; f < 30; f += 1) {
+      const a = idle();
+      const b = idle();
+      b.block = true;
+      if (f === 0) a.throw = true;
+      stepMatch(m9, a, b);
+    }
+    if (m9.throws !== 1) issues.push(`throw never landed on a blocking foe (throws=${m9.throws})`);
+    if (m9.p2.hp !== 88) issues.push(`throw damage wrong on a blocking foe (tide hp=${m9.p2.hp})`);
+    if (m9.p2.onGround) issues.push('thrown foe never left the ground');
+    const m10 = createMatch(561);
+    startMatch(m10);
+    for (let f = 0; f < 95; f += 1) stepMatch(m10, idle(), idle());
+    for (let f = 0; f < 70; f += 1) {
+      const a = idle(); a.right = true;
+      const b = idle(); b.left = true;
+      stepMatch(m10, a, b);
+    }
+    for (let f = 0; f < 30; f += 1) {
+      const a = idle();
+      const b = idle();
+      if (f === 0) { a.throw = true; b.jump = true; }
+      stepMatch(m10, a, b);
+    }
+    if (m10.throws !== 0) issues.push(`throw grabbed a jumping foe (throws=${m10.throws})`);
+    if (m10.p2.hp !== 100) issues.push(`throw hurt a jumping foe (tide hp=${m10.p2.hp})`);
+    // Scene check: the throw screenshot scene must end with the grab.
+    const m11 = createMatch(562);
+    stageShot('throw', m11);
+    if (m11.throws !== 1) issues.push(`throw scene never landed the grab (throws=${m11.throws})`);
     renderMatch(ctx, match);
   } catch (err) {
     issues.push(`exception: ${err && err.message ? err.message : String(err)}`);
