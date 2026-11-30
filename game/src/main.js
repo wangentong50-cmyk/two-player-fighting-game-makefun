@@ -36,6 +36,7 @@ window.addEventListener('keydown', (event) => {
   held.add(event.code);
   unlockAudio();
   if (event.code === 'Enter') advance();
+  if (event.code === 'KeyR') advance();
   if (event.code === 'KeyM') toggleMute();
   if (event.code === 'KeyP') match.paused = !match.paused;
 });
@@ -688,6 +689,15 @@ function selfTest() {
     if (m41.phase !== 'fight') issues.push(`timerdanger scene left the fight (phase=${m41.phase})`);
     if (!m41.tenSecondWarned) issues.push('timerdanger scene never fired the warning');
     if (m41.timeLeft > 10) issues.push(`timerdanger scene clock above 10 (timeLeft=${m41.timeLeft})`);
+    // Rematch check: the winner's screen offers R as well as Enter,
+    // and the hint is drawn on the match-end screen. (The key itself
+    // shares advance() with Enter, so it is the same guarded path:
+    // title or matchEnd past 60 frames only.)
+    const m42 = createMatch(597);
+    stageShot('win', m42);
+    if (m42.phase !== 'matchEnd') issues.push(`win scene did not reach matchEnd (phase=${m42.phase})`);
+    renderMatch(ctx, m42);
+    if (!m42.rematchHintShown) issues.push('winner screen never offered the R rematch key');
     renderMatch(ctx, match);
   } catch (err) {
     issues.push(`exception: ${err && err.message ? err.message : String(err)}`);
