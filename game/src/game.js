@@ -244,7 +244,10 @@ export function stepMatch(match, input1, input2) {
     }
     const { p1, p2 } = match;
     if (!p1.alive || !p2.alive) {
-      endRound(match, p1.alive ? p1 : p2, 'ko');
+      // Both fighters down on the same blow: a DOUBLE K.O., and the
+      // round is a draw — nobody takes it, nobody banks a win.
+      if (!p1.alive && !p2.alive) endRound(match, null, 'draw');
+      else endRound(match, p1.alive ? p1 : p2, 'ko');
     } else if (match.timeLeft <= 0) {
       match.timeLeft = 0;
       if (p1.hp === p2.hp && !match.suddenDeath) {
