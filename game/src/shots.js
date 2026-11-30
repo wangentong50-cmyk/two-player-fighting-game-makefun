@@ -2,7 +2,7 @@
 // match for a fixed number of steps, so the frame is what a short game
 // really looks like and the same seed always gives the same frame.
 // ?shot=title | fight | ko | counter | parry | super | clash | supers | airkick | throw | win
-import { BOLT, MATCH } from './config.js';
+import { ARENA, BOLT, MATCH } from './config.js';
 import { startMatch, stepMatch } from './game.js';
 
 const blank = () => ({ left: false, right: false, jump: false, block: false, jab: false, kick: false, bolt: false, throw: false, taunt: false });
@@ -423,7 +423,35 @@ function timerdangerScript() {
   };
 }
 
+// The wall-splat frame: Tide pinned against the right wall, Ember
+// walks in and kicks — the heavy blow sticks Tide to the wall.
+function wallsplatScript(match) {
+  return (f) => {
+    const i1 = blank();
+    const i2 = blank();
+    if (match.phase !== 'fight') return [i1, i2];
+    const gap = match.p2.x - match.p1.x;
+    if (gap > 130) { i1.right = true; return [i1, i2]; }
+    i1.kick = true;
+    return [i1, i2];
+  };
+}
+
 export function stageShot(name, match) {
+  if (name === 'wallsplat') {
+    startMatch(match);
+    stepFrames(match, MATCH.introFrames, null);
+    match.p2.x = ARENA.right - 2;
+    const script = wallsplatScript(match);
+    for (let f = 0; f < 4000 && match.wallSplats === 0; f += 1) {
+      const [i1, i2] = script(f);
+      stepMatch(match, i1, i2);
+    }
+    // Freeze 8 frames after the splat: the WALL SPLAT! shout (42
+    // frames) is still full on screen.
+    stepFrames(match, 8, null);
+    return;
+  }
   if (name === 'timerdanger') {
     startMatch(match);
     stepFrames(match, MATCH.introFrames, null);
