@@ -26,6 +26,7 @@ function readInput(controls) {
     kick: pressed.has(controls.kick),
     bolt: pressed.has(controls.bolt),
     throw: pressed.has(controls.throw),
+    taunt: pressed.has(controls.taunt),
   };
 }
 
@@ -552,6 +553,32 @@ function selfTest() {
     for (let f = 0; f < 30; f += 1) stepMatch(m31b, idle(), idle());
     renderMatch(ctx, m31b);
     if (m31b.matchPointShown) issues.push('MATCH POINT tag drew at 0-0');
+    // Taunt check: a taunt banks 25 meter and holds the fighter in a
+    // raised-arm pose for 40 frames, then releases back to idle.
+    const m32 = createMatch(587);
+    startMatch(m32);
+    for (let f = 0; f < 95; f += 1) stepMatch(m32, idle(), idle());
+    for (let f = 0; f < 70; f += 1) {
+      const a = idle(); a.right = true;
+      const b = idle(); b.left = true;
+      stepMatch(m32, a, b);
+    }
+    const tauntMeterBefore = m32.p1.meter;
+    for (let f = 0; f < 5; f += 1) {
+      const a = idle();
+      if (f === 0) a.taunt = true;
+      stepMatch(m32, a, idle());
+    }
+    if (m32.p1.state !== 'taunt') issues.push(`taunt never engaged (state=${m32.p1.state})`);
+    if (m32.p1.meter !== tauntMeterBefore + 25) issues.push(`taunt paid the wrong meter (meter=${m32.p1.meter}, expected ${tauntMeterBefore + 25})`);
+    for (let f = 0; f < 45; f += 1) stepMatch(m32, idle(), idle());
+    if (m32.p1.state !== 'idle') issues.push(`taunt never released (state=${m32.p1.state})`);
+    // Scene check: the taunt screenshot scene must end mid-pose with
+    // the meter banked and the TAUNT! shout on screen.
+    const m33 = createMatch(588);
+    stageShot('taunt', m33);
+    if (m33.p1.state !== 'taunt') issues.push(`taunt scene froze outside the pose (state=${m33.p1.state})`);
+    if (m33.p1.meter < 25) issues.push(`taunt scene banked no meter (meter=${m33.p1.meter})`);
     renderMatch(ctx, match);
   } catch (err) {
     issues.push(`exception: ${err && err.message ? err.message : String(err)}`);
