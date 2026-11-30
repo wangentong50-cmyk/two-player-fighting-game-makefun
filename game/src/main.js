@@ -579,6 +579,37 @@ function selfTest() {
     stageShot('taunt', m33);
     if (m33.p1.state !== 'taunt') issues.push(`taunt scene froze outside the pose (state=${m33.p1.state})`);
     if (m33.p1.meter < 25) issues.push(`taunt scene banked no meter (meter=${m33.p1.meter})`);
+    // Super launch check: firing a super freezes the screen, flashes
+    // it gold-white, and shouts SUPER! over the fighter. The meter is
+    // staged directly — the check is about the launch, not earning it.
+    const m34 = createMatch(589);
+    startMatch(m34);
+    m34.p1.meter = 100;
+    for (let f = 0; f < 95; f += 1) stepMatch(m34, idle(), idle());
+    for (let f = 0; f < 40; f += 1) {
+      const a = idle(); a.right = true;
+      const b = idle(); b.left = true;
+      stepMatch(m34, a, b);
+    }
+    for (let f = 0; f < 20 && m34.bolts.length === 0; f += 1) {
+      const a = idle();
+      if (f === 0) a.bolt = true;
+      stepMatch(m34, a, idle());
+    }
+    if (m34.bolts.length === 0) issues.push('super never fired for the launch check');
+    else if (!m34.bolts[0].isSuper) issues.push('launch check fired a normal bolt, not a super');
+    else {
+      if (m34.effects.flashValue <= 0) issues.push(`super launch did not flash (flashValue=${m34.effects.flashValue})`);
+      if (m34.effects.hitstopFrames <= 0) issues.push('super launch did not freeze the screen');
+      const shouted = m34.effects.texts.some((t) => t.text === 'SUPER!');
+      if (!shouted) issues.push('super launch did not shout SUPER!');
+    }
+    // Scene check: the super-flash scene freezes 3 frames after the
+    // launch, with the flash still bright and the bolt just out.
+    const m35 = createMatch(590);
+    stageShot('superflash', m35);
+    if (m35.bolts.length === 0) issues.push('superflash scene has no bolt');
+    if (m35.effects.flashValue <= 0) issues.push('superflash scene froze after the flash faded');
     renderMatch(ctx, match);
   } catch (err) {
     issues.push(`exception: ${err && err.message ? err.message : String(err)}`);
