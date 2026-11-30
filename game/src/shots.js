@@ -1,7 +1,7 @@
 // Screenshot scenes: each one plays the real rules forward from a fresh
 // match for a fixed number of steps, so the frame is what a short game
 // really looks like and the same seed always gives the same frame.
-// ?shot=title | fight | ko
+// ?shot=title | fight | ko | counter | parry | super | clash | supers | airkick | win
 import { MATCH } from './config.js';
 import { startMatch, stepMatch } from './game.js';
 
@@ -192,7 +192,61 @@ function supersScript(match) {
   };
 }
 
+// The air-kick frame: Tide is worn down to a sliver, Ember backs off to
+// jump range, jumps in steering through the air and lands a diving kick
+// for the K.O. — the new move and the round ending with a winner in one
+// frame.
+function airkickScript(match) {
+  let phase = 'wear';
+  let jumpFrame = -1;
+  return (f) => {
+    const i1 = blank();
+    const i2 = blank();
+    if (match.phase !== 'fight') return [i1, i2];
+    const gap = match.p2.x - match.p1.x;
+    if (phase === 'wear') {
+      // Tide never attacks here, so no counter can finish her early:
+      // a kick from 11 hp leaves 2, a jab from 11 leaves 6.
+      if (match.p2.hp <= 10) { phase = 'approach'; return [i1, i2]; }
+      if (gap > 95) { i1.right = true; return [i1, i2]; }
+      if (match.p1.state === 'idle') {
+        if (f % 3 === 0) i1.kick = true;
+        else if (f % 3 === 1) i1.jab = true;
+      }
+      if (f % 5 === 0) i2.block = true;
+      return [i1, i2];
+    }
+    if (phase === 'approach') {
+      if (gap < 170) { i1.left = true; return [i1, i2]; }
+      phase = 'jump';
+      return [i1, i2];
+    }
+    if (phase === 'jump') {
+      if (jumpFrame < 0) { i1.jump = true; i1.right = true; jumpFrame = f; return [i1, i2]; }
+      const jf = f - jumpFrame;
+      if (jf < 30) i1.right = true;
+      if (jf === 14) i1.kick = true;
+      return [i1, i2];
+    }
+    return [i1, i2];
+  };
+}
+
 export function stageShot(name, match) {
+  if (name === 'airkick') {
+    startMatch(match);
+    stepFrames(match, MATCH.introFrames, null);
+    const script = airkickScript(match);
+    for (let f = 0; f < 20000 && match.phase !== 'roundEnd'; f += 1) {
+      const [i1, i2] = script(f);
+      stepMatch(match, i1, i2);
+    }
+    // Freeze 8 frames into the round end: the K.O. banner is full size
+    // and the KO burst, the hit sparks and the AIR KICK! shout are
+    // still on screen.
+    stepFrames(match, 8, null);
+    return;
+  }
   if (name === 'supers') {
     startMatch(match);
     stepFrames(match, MATCH.introFrames, null);
