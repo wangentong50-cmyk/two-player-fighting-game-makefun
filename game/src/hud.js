@@ -2,6 +2,7 @@
 // round pips, super meters, and the big centre announcements (ROUND 1,
 // FIGHT!, K.O., the winner). All of it is canvas text and shapes.
 import { VIEW } from './config.js';
+import { isMuted } from './audio.js';
 
 const BAR_W = 480;
 const BAR_H = 26;
@@ -152,8 +153,17 @@ export function drawHud(ctx, match) {
     ctx.font = '17px "Trebuchet MS", sans-serif';
     ctx.textAlign = 'center';
     ctx.fillStyle = 'rgba(255,255,255,0.85)';
-    ctx.fillText('P1: A/D move · W jump · S block (timed = parry) · F punch · G kick · H fireball · J throw', cx, VIEW.height - 66);
+    ctx.fillText('P1: A/D move · W jump · S block (timed = parry) · F punch · G kick · H fireball · J throw · M mute', cx, VIEW.height - 66);
     ctx.fillText('P2: ←/→ move · ↑ jump · ↓ block (timed = parry) · , punch · . kick · / fireball · ; throw', cx, VIEW.height - 42);
+  }
+
+  // Muted: a small tag at the bottom centre, so a silent game never
+  // looks broken — M brings the sound back.
+  if (isMuted()) {
+    ctx.font = 'bold 16px "Trebuchet MS", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(255, 154, 138, 0.9)';
+    ctx.fillText('SOUND OFF — PRESS M', cx, VIEW.height - 14);
   }
 }
 
