@@ -453,6 +453,15 @@ function selfTest() {
     stageShot('airblock', m22);
     if (m22.p2.hp !== 99) issues.push(`airblock scene did not end on a blocked kick (tide hp=${m22.p2.hp}, expected 99)`);
     if (m22.phase !== 'fight') issues.push(`airblock scene left the fight (phase=${m22.phase})`);
+    // Combo-total check: three quick jabs are a 3-hit combo for 15
+    // damage, and when the timer runs out the total pops up above the
+    // attacker — then the count resets for the next combo.
+    const m23 = createMatch(576);
+    stageShot('combo', m23);
+    if (!m23.p1.comboShown) issues.push('combo total never popped up');
+    if (m23.p1.maxCombo !== 3) issues.push(`combo count wrong (maxCombo=${m23.p1.maxCombo}, expected 3)`);
+    if (m23.p1.dmgDealt !== 15) issues.push(`combo damage wrong (dmgDealt=${m23.p1.dmgDealt}, expected 15)`);
+    if (m23.p1.combo !== 0) issues.push(`combo did not reset after the total (combo=${m23.p1.combo})`);
     renderMatch(ctx, match);
   } catch (err) {
     issues.push(`exception: ${err && err.message ? err.message : String(err)}`);
