@@ -186,6 +186,32 @@ function selfTest() {
     }
     if (!jumped) issues.push('wave never came close enough to jump');
     if (m6.p1.hp !== 100) issues.push(`jumped ember still took wave damage (hp=${m6.p1.hp})`);
+    // Air-kick check: a jump can be steered, and a kick in the air is a
+    // diving kick that connects from above — the jump-in is a real move.
+    const m7 = createMatch(558);
+    startMatch(m7);
+    for (let f = 0; f < 95; f += 1) stepMatch(m7, idle(), idle());
+    m7.p2.hp = 10;
+    const x0 = m7.p1.x;
+    for (let f = 0; f < 70; f += 1) {
+      const a = idle(); a.right = true;
+      const b = idle(); b.left = true;
+      stepMatch(m7, a, b);
+    }
+    for (let f = 0; f < 60; f += 1) {
+      const a = idle();
+      const b = idle();
+      if (f === 0) { a.jump = true; a.right = true; }
+      else if (f < 30) a.right = true;
+      if (f === 14) a.kick = true;
+      stepMatch(m7, a, b);
+    }
+    if (m7.p1.x <= x0) issues.push(`jump steering never moved the fighter (x=${m7.p1.x} from ${x0})`);
+    if (m7.p2.hp >= 10) issues.push(`air kick never connected (tide hp=${m7.p2.hp})`);
+    // Scene check: the air-kick screenshot scene must end in a K.O.
+    const m8 = createMatch(559);
+    stageShot('airkick', m8);
+    if (m8.phase !== 'roundEnd' || m8.p2.hp !== 0) issues.push(`airkick scene did not end in a K.O. (phase=${m8.phase} tide hp=${m8.p2.hp})`);
     renderMatch(ctx, match);
   } catch (err) {
     issues.push(`exception: ${err && err.message ? err.message : String(err)}`);
