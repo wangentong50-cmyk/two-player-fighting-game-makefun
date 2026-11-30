@@ -301,7 +301,40 @@ function suddenScript(match) {
   };
 }
 
+// The guard-break frame: Tide turtles behind her block, Ember leans on
+// it with five jabs — the fifth shatters the guard, Tide staggers wide
+// open under the GUARD BREAK! shout, the answer to a blocker who never
+// lets go.
+function guardbreakScript(match) {
+  return (f) => {
+    const i1 = blank();
+    const i2 = blank();
+    if (match.phase !== 'fight') return [i1, i2];
+    const gap = match.p2.x - match.p1.x;
+    if (gap > 90) { i1.right = true; i2.left = true; return [i1, i2]; }
+    i2.block = true;
+    // The first jab waits until Tide's block is old (past the parry
+    // window), then one jab every 25 frames: five blocked jabs, and the
+    // guard gives way.
+    if (f > 40 && f % 25 === 0) i1.jab = true;
+    return [i1, i2];
+  };
+}
+
 export function stageShot(name, match) {
+  if (name === 'guardbreak') {
+    startMatch(match);
+    stepFrames(match, MATCH.introFrames, null);
+    const script = guardbreakScript(match);
+    for (let f = 0; f < 20000 && match.guardBreaks < 1; f += 1) {
+      const [i1, i2] = script(f);
+      stepMatch(match, i1, i2);
+    }
+    // Freeze 12 frames after the break: the GUARD BREAK! shout (42
+    // frames) is still full and the red burst is on screen.
+    stepFrames(match, 12, null);
+    return;
+  }
   if (name === 'sudden') {
     startMatch(match);
     stepFrames(match, MATCH.introFrames, null);
