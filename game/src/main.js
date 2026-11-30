@@ -152,6 +152,40 @@ function selfTest() {
     stageShot('clash', m4);
     if (m4.clashes !== 1) issues.push(`fireball clash never fired (clashes=${m4.clashes})`);
     if (m4.p1.meter < 10 || m4.p2.meter < 10) issues.push(`clash paid no meter (p1=${m4.p1.meter} p2=${m4.p2.meter})`);
+    // Wave check: Tide's super is a ground wave — it must spawn as a
+    // wave (not a bolt), hurt a grounded Ember, and pass harmlessly
+    // under an Ember who jumps it.
+    const m5 = createMatch(556);
+    startMatch(m5);
+    for (let f = 0; f < 95; f += 1) stepMatch(m5, idle(), idle());
+    m5.p2.meter = 100;
+    for (let f = 0; f < 20; f += 1) {
+      const b = idle();
+      if (f === 0) b.bolt = true;
+      stepMatch(m5, idle(), b);
+    }
+    if (!m5.bolts.some((b) => b.isWave)) issues.push('tide super did not spawn a wave');
+    if (m5.bolts.some((b) => b.isSuper && !b.isWave)) issues.push('tide super spawned a bolt instead of a wave');
+    for (let f = 0; f < 200 && m5.bolts.some((b) => b.isWave); f += 1) stepMatch(m5, idle(), idle());
+    if (m5.p1.hp >= 100) issues.push(`grounded ember took no wave damage (hp=${m5.p1.hp})`);
+    const m6 = createMatch(557);
+    startMatch(m6);
+    for (let f = 0; f < 95; f += 1) stepMatch(m6, idle(), idle());
+    m6.p2.meter = 100;
+    for (let f = 0; f < 20; f += 1) {
+      const b = idle();
+      if (f === 0) b.bolt = true;
+      stepMatch(m6, idle(), b);
+    }
+    let jumped = false;
+    for (let f = 0; f < 200 && m6.bolts.some((b) => b.isWave); f += 1) {
+      const a = idle();
+      const w = m6.bolts.find((b) => b.isWave);
+      if (w && !jumped && w.x - m6.p1.x < 150) { a.jump = true; jumped = true; }
+      stepMatch(m6, a, idle());
+    }
+    if (!jumped) issues.push('wave never came close enough to jump');
+    if (m6.p1.hp !== 100) issues.push(`jumped ember still took wave damage (hp=${m6.p1.hp})`);
     renderMatch(ctx, match);
   } catch (err) {
     issues.push(`exception: ${err && err.message ? err.message : String(err)}`);
