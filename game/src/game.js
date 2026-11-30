@@ -315,16 +315,18 @@ export function renderMatch(ctx, match) {
     ctx.fillText('A two-player fighting game on one keyboard', VIEW.width / 2, 300);
     ctx.font = 'bold 22px "Trebuchet MS", sans-serif';
     ctx.fillStyle = '#ffe9a8';
-    ctx.fillText('FIRST TO 2 ROUNDS WINS THE MATCH', VIEW.width / 2, 344);
+    ctx.fillText('FIRST TO 2 ROUNDS WINS THE MATCH', VIEW.width / 2, 340);
     ctx.fillStyle = '#d6f6ff';
-    ctx.fillText('FIREBALLS CLASH MID-AIR — BOTH FIGHTERS GAIN METER', VIEW.width / 2, 372);
+    ctx.fillText('FIREBALLS CLASH MID-AIR — BOTH FIGHTERS GAIN METER', VIEW.width / 2, 366);
     ctx.fillStyle = '#ffe9a8';
-    ctx.fillText("EACH SUPER IS DIFFERENT — EMBER'S BOLT, TIDE'S WAVE (JUMP IT!)", VIEW.width / 2, 400);
+    ctx.fillText("EACH SUPER IS DIFFERENT — EMBER'S BOLT, TIDE'S WAVE (JUMP IT!)", VIEW.width / 2, 392);
+    ctx.fillStyle = '#d6f6ff';
+    ctx.fillText('JUMP IN WITH A KICK — STEER YOUR JUMP IN THE AIR', VIEW.width / 2, 418);
     const blink = 0.6 + 0.4 * Math.sin(match.time * 0.12);
     ctx.globalAlpha = blink;
     ctx.font = 'bold 26px "Trebuchet MS", sans-serif';
     ctx.fillStyle = '#ffe9a8';
-    ctx.fillText('PRESS ENTER OR CLICK TO FIGHT', VIEW.width / 2, 432);
+    ctx.fillText('PRESS ENTER OR CLICK TO FIGHT', VIEW.width / 2, 448);
     ctx.globalAlpha = 1;
   } else if (match.phase === 'intro') {
     if (match.phaseFrame < MATCH.fightFrames) {
