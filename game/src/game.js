@@ -28,6 +28,7 @@ export function createMatch(seed = 1234) {
     boltsFired: 0,
     clashes: 0,
     parries: 0,
+    throws: 0,
   };
 }
 
@@ -43,6 +44,7 @@ function fxFor(match) {
     shake: (amount) => fx.shake(amount),
     flash: () => fx.flash(),
     parry: () => { match.parries += 1; },
+    thrown: () => { match.throws += 1; },
     sound: (name) => { if (sfx[name]) sfx[name](); },
     bolt: (owner, x, y, isSuper, kind) => {
       // Tide's super is a tidal wave: it rolls along the ground instead
@@ -322,11 +324,13 @@ export function renderMatch(ctx, match) {
     ctx.fillText("EACH SUPER IS DIFFERENT — EMBER'S BOLT, TIDE'S WAVE (JUMP IT!)", VIEW.width / 2, 392);
     ctx.fillStyle = '#d6f6ff';
     ctx.fillText('JUMP IN WITH A KICK — STEER YOUR JUMP IN THE AIR', VIEW.width / 2, 418);
+    ctx.fillStyle = '#ffe9a8';
+    ctx.fillText('THROWS BEAT BLOCKS — STRIKES BEAT THROWS', VIEW.width / 2, 444);
     const blink = 0.6 + 0.4 * Math.sin(match.time * 0.12);
     ctx.globalAlpha = blink;
     ctx.font = 'bold 26px "Trebuchet MS", sans-serif';
     ctx.fillStyle = '#ffe9a8';
-    ctx.fillText('PRESS ENTER OR CLICK TO FIGHT', VIEW.width / 2, 448);
+    ctx.fillText('PRESS ENTER OR CLICK TO FIGHT', VIEW.width / 2, 474);
     ctx.globalAlpha = 1;
   } else if (match.phase === 'intro') {
     if (match.phaseFrame < MATCH.fightFrames) {
