@@ -44,6 +44,10 @@ export function createMatch(seed = 1234) {
     finalRoundShown: false,
     // Set when the MATCH POINT tag has been drawn under a health bar.
     matchPointShown: false,
+    // PERFECT: the round's winner took no damage at all. perfectWinner
+    // carries a full meter into the next round as the crowd's reward.
+    perfect: false,
+    perfectWinner: null,
   };
 }
 
@@ -122,6 +126,13 @@ export function startRound(match) {
   match.phaseFrame = 0;
   match.roundWinner = null;
   match.endKind = null;
+  match.perfect = false;
+  // A PERFECT in the last round carries a full meter into this one —
+  // the crowd's roar, banked. Spent once: the next round starts clean.
+  if (match.perfectWinner) {
+    match.perfectWinner.meter = 100;
+    match.perfectWinner = null;
+  }
 }
 
 function endRound(match, winner, kind) {
@@ -139,6 +150,12 @@ function endRound(match, winner, kind) {
     match.effects.burst(loser.x, loser.y - 90, '#ffe066', 26);
     match.effects.shake(10);
     match.effects.flash();
+    // A flawless round: the winner took no damage at all — PERFECT,
+    // and the crowd's roar carries a full meter into the next round.
+    if (kind === 'ko' && winner.hp === 100) {
+      match.perfect = true;
+      match.perfectWinner = winner;
+    }
   }
 }
 
@@ -442,6 +459,7 @@ export function renderMatch(ctx, match) {
     const progress = Math.min(1, match.phaseFrame / 30);
     if (match.endKind === 'draw') banner(ctx, 'DRAW', 'No one takes the round', progress);
     else if (match.endKind === 'time') banner(ctx, 'TIME UP', `${match.roundWinner.spec.name} takes the round`, progress, '#ffd23e');
+    else if (match.perfect) banner(ctx, 'PERFECT!', `${match.roundWinner.spec.name} takes the round — untouched!`, progress, '#ffd23e');
     else banner(ctx, 'K.O.!', `${match.roundWinner.spec.name} takes the round`, progress, '#ff5340');
   } else if (match.phase === 'matchEnd') {
     const w = match.winner;
