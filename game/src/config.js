@@ -78,6 +78,11 @@ export const RAGE = { hpBelow: 25, damageMul: 1.5, meterMul: 2 };
 // timed answer stays clean, and the chain fades if the pressure stops.
 export const GUARD = { breakAfter: 5, window: 150, stun: 45 };
 
+// First blood: the first clean hit of the round is a moment — a shout
+// over the victim and a small meter bonus for the fighter who drew it.
+// Blocked blows and parries never count: it has to be a real hit.
+export const FIRST_BLOOD = { meterGain: 5 };
+
 // Taunt: showboating pays — hold still and mock the foe for 40 frames
 // and the crowd's roar banks meter. The catch is the pose: a taunting
 // fighter cannot move, block or attack, so a taunt at the wrong moment
