@@ -500,6 +500,23 @@ function selfTest() {
     renderMatch(ctx, m27);
     if (!m27.finalRoundShown) issues.push('FINAL ROUND banner never drew in the decider');
     if (!m27.vsShown) issues.push('versus splash never drew in the decider');
+    // Double-K.O. check: two fireballs landing on the same step drop
+    // both fighters, and the round is a draw — no winner, no win banked.
+    const m28 = createMatch(581);
+    stageShot('doubleko', m28);
+    if (m28.phase !== 'roundEnd' || m28.endKind !== 'draw') {
+      issues.push(`double K.O. did not end the round in a draw (phase=${m28.phase} kind=${m28.endKind})`);
+    }
+    if (m28.roundWinner !== null) issues.push(`double K.O. crowned a winner (${m28.roundWinner?.key})`);
+    if (m28.p1.wins !== 0 || m28.p2.wins !== 0) {
+      issues.push(`double K.O. banked a win (wins=${m28.p1.wins}-${m28.p2.wins})`);
+    }
+    // A single K.O. still crowns its winner, as before.
+    const m28b = createMatch(582);
+    stageShot('airkick', m28b);
+    if (m28b.endKind !== 'ko' || m28b.roundWinner !== m28b.p1) {
+      issues.push(`single K.O. did not crown Ember (kind=${m28b.endKind})`);
+    }
     renderMatch(ctx, match);
   } catch (err) {
     issues.push(`exception: ${err && err.message ? err.message : String(err)}`);
