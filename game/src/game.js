@@ -36,6 +36,8 @@ export function createMatch(seed = 1234) {
     suddenFrame: 0,
     // Set when the versus splash has been drawn this round.
     vsShown: false,
+    // Set when the FINAL ROUND banner has been drawn.
+    finalRoundShown: false,
   };
 }
 
@@ -392,7 +394,11 @@ export function renderMatch(ctx, match) {
     ctx.globalAlpha = 1;
   } else if (match.phase === 'intro') {
     if (match.phaseFrame < MATCH.fightFrames) {
-      banner(ctx, `ROUND ${match.round}`, null, match.phaseFrame / MATCH.fightFrames);
+      // The decider gets its own name: one round each, and the next
+      // round takes the match — FINAL ROUND, not ROUND 3.
+      const finalRound = match.p1.wins === 1 && match.p2.wins === 1;
+      banner(ctx, finalRound ? 'FINAL ROUND' : `ROUND ${match.round}`, null, match.phaseFrame / MATCH.fightFrames);
+      if (finalRound) match.finalRoundShown = true;
       // Versus splash: the two names face off under the round banner,
       // so every round opens on the match-up, not just a number.
       ctx.textAlign = 'center';
