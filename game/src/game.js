@@ -378,11 +378,13 @@ export function renderMatch(ctx, match) {
     ctx.fillText('LOW HEALTH WAKES RAGE — HARDER HITS, FASTER METER', VIEW.width / 2, 470);
     ctx.fillStyle = '#d6f6ff';
     ctx.fillText('TIED TIMER? SUDDEN DEATH — NEXT HIT WINS', VIEW.width / 2, 496);
+    ctx.fillStyle = '#ffe9a8';
+    ctx.fillText('BLOCK IN THE AIR TO STOP A JUMP-IN', VIEW.width / 2, 522);
     const blink = 0.6 + 0.4 * Math.sin(match.time * 0.12);
     ctx.globalAlpha = blink;
     ctx.font = 'bold 26px "Trebuchet MS", sans-serif';
     ctx.fillStyle = '#ffe9a8';
-    ctx.fillText('PRESS ENTER OR CLICK TO FIGHT', VIEW.width / 2, 530);
+    ctx.fillText('PRESS ENTER OR CLICK TO FIGHT', VIEW.width / 2, 556);
     ctx.globalAlpha = 1;
   } else if (match.phase === 'intro') {
     if (match.phaseFrame < MATCH.fightFrames) {
