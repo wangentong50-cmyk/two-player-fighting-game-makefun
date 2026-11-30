@@ -226,6 +226,14 @@ export class Fighter {
       if (this.state !== 'block') this.blockFrame = 0;
       this.state = 'block';
       this.vx = 0;
+    } else if (input.block && !this.onGround && (this.state === 'jump' || this.state === 'block')) {
+      // Air block: holding block in the air guards a jump-in the same way
+      // as on the ground — chip damage only, and a well-timed one still
+      // parries. It costs the jump-in's momentum: no steering while the
+      // guard is up, and no attack out of it until landing.
+      if (this.state !== 'block') this.blockFrame = 0;
+      this.state = 'block';
+      this.vx = 0;
     } else if (dir !== 0 && this.onGround) {
       this.state = 'walk';
       this.facing = dir;
