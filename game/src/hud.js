@@ -122,8 +122,10 @@ export function drawHud(ctx, match) {
   ctx.stroke();
   ctx.font = 'bold 34px "Trebuchet MS", sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillStyle = match.timeLeft <= 10 ? '#ff5340' : '#ffffff';
-  ctx.fillText(String(Math.max(0, Math.ceil(match.timeLeft))), cx, 64);
+  // In sudden death the clock reads SD: the round has no time left, only
+  // one hit left in it.
+  ctx.fillStyle = match.suddenDeath ? '#ff5340' : match.timeLeft <= 10 ? '#ff5340' : '#ffffff';
+  ctx.fillText(match.suddenDeath ? 'SD' : String(Math.max(0, Math.ceil(match.timeLeft))), cx, 64);
 
   // Super meters, bottom corners. A full meter flashes gold: READY!
   const ready1 = p1.meter >= 100 ? 0.5 + 0.5 * Math.sin(match.time * 0.3) : 0;
