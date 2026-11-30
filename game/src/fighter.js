@@ -28,6 +28,12 @@ export class Fighter {
     this.combo = 0;
     this.comboTimer = 0;
     this.raged = false;
+    // Match stats: damage actually dealt and best combo of the match.
+    // They live on the fighter for the whole match: reset() leaves them
+    // alone and startMatch zeroes them, so the winner's screen can tell
+    // the match's story across both rounds.
+    this.dmgDealt = 0;
+    this.maxCombo = 0;
   }
 
   reset(x, facing) {
@@ -242,6 +248,7 @@ export class Fighter {
     const counter = foe.state === 'attack' && foe.stateFrame <= MOVES[foe.attack].startup;
     let dealt = counter ? Math.round(damage * COUNTER.damageMul) : damage;
     if (this.raging) dealt = Math.round(dealt * RAGE.damageMul);
+    const foeHpBefore = foe.hp;
     const result = foe.takeHit(move, this.x, fx, dealt, true);
     if (result === 'parried') {
       // The defender turned the blow aside: the attacker staggers,
@@ -265,6 +272,11 @@ export class Fighter {
       // Blows landed in quick succession count up as a combo.
       this.combo += 1;
       this.comboTimer = COMBO_WINDOW;
+      // Match stats: the damage that actually landed, and the best
+      // combo of the match — the winner's screen reports both.
+      this.dmgDealt += foeHpBefore - foe.hp;
+      fx.hitLanded();
+      if (this.combo > this.maxCombo) this.maxCombo = this.combo;
       if (this.combo >= 2) fx.floatText(this.x, this.y - 210, `${this.combo} HITS!`, '#ffd23e');
     }
     if (result === 'hit' && this.attack === 'airkick') {
@@ -281,7 +293,9 @@ export class Fighter {
     // A jump beats a throw: an airborne foe is out of the grab's reach.
     if (!foe.onGround) return false;
     if (Math.abs(foe.x - this.x) > MOVES.throw.range) return false;
+    const foeHpBefore = foe.hp;
     foe.takeThrow(this.x, fx);
+    this.dmgDealt += foeHpBefore - foe.hp;
     this.meter = Math.min(100, this.meter + MOVES.throw.meter);
     fx.hitstop(MOVES.throw.hitstop);
     fx.shake(8);
