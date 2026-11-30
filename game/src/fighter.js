@@ -128,11 +128,17 @@ export class Fighter {
     if (this.state === 'ko') {
       this.vx *= 0.9;
       this.x += this.vx;
+      // A thrown fighter can be KO'd mid-air: gravity still brings the
+      // body down to the ground instead of leaving it floating.
+      if (!this.onGround) this.applyGravity();
       return;
     }
     if (this.state === 'hit') {
       this.x += this.vx;
       this.vx *= 0.86;
+      // A thrown fighter is launched into the air: gravity brings them
+      // down while the hitstun runs, so a throw reads as a real toss.
+      if (!this.onGround) this.applyGravity();
       if (this.stateFrame >= this.hitstun) { this.state = 'idle'; this.stateFrame = 0; }
       this.clampPosition(foe);
       return;
@@ -146,7 +152,11 @@ export class Fighter {
         fx.bolt(this, this.front + this.facing * 20, this.y - 105, this.superBolt, this.superKind);
       }
       if (f > move.startup && f <= move.startup + move.active && !this.attackHasHit) {
-        if (this.tryHit(foe, move, fx)) this.attackHasHit = true;
+        // A throw is not a strike: it ignores block and parry, and it
+        // only grabs a grounded foe — a jumping foe is out of reach.
+        if (this.attack === 'throw') {
+          if (this.tryThrow(foe, fx)) this.attackHasHit = true;
+        } else if (this.tryHit(foe, move, fx)) this.attackHasHit = true;
       }
       if (f >= total) { this.state = 'idle'; this.stateFrame = 0; this.attack = null; }
       this.applyGravity();
@@ -184,6 +194,7 @@ export class Fighter {
     if (input.jab && this.onGround) this.startAttack('jab', fx);
     else if (input.kick && this.onGround) this.startAttack('kick', fx);
     else if (input.bolt && this.onGround) this.startAttack('bolt', fx);
+    else if (input.throw && this.onGround) this.startAttack('throw', fx);
     else if (input.kick && !this.onGround && this.state === 'jump') this.startAttack('airkick', fx);
 
     this.applyGravity();
@@ -243,6 +254,41 @@ export class Fighter {
     fx.hitstop(move.hitstop);
     fx.shake(damage >= 9 ? 7 : 4);
     return result === 'hit' || result === 'blocked';
+  }
+
+  tryThrow(foe, fx) {
+    if (!foe.alive || foe.state === 'ko') return false;
+    // A jump beats a throw: an airborne foe is out of the grab's reach.
+    if (!foe.onGround) return false;
+    if (Math.abs(foe.x - this.x) > MOVES.throw.range) return false;
+    foe.takeThrow(this.x, fx);
+    this.meter = Math.min(100, this.meter + MOVES.throw.meter);
+    fx.hitstop(MOVES.throw.hitstop);
+    fx.shake(8);
+    return true;
+  }
+
+  // The grab itself: no block, no parry, no chip — the foe is picked up
+  // and tossed through the air, landing in a long stagger. A throw that
+  // finishes the round is a K.O. like any other blow.
+  takeThrow(fromX, fx) {
+    this.hp = Math.max(0, this.hp - MOVES.throw.damage);
+    this.meter = Math.min(100, this.meter + 8);
+    this.combo = 0;
+    this.comboTimer = 0;
+    this.state = this.hp > 0 ? 'hit' : 'ko';
+    this.stateFrame = 0;
+    this.hitstun = MOVES.throw.hitstun;
+    this.vx = Math.sign(this.x - fromX) * MOVES.throw.push;
+    this.vy = -11;
+    this.onGround = false;
+    fx.burst(this.x, this.y - 95, '#ffd23e', 16);
+    fx.floatText(this.x, this.y - 195, 'THROW!', '#ffd23e');
+    fx.hitstop(MOVES.throw.hitstop);
+    fx.shake(8);
+    fx.sound('kick');
+    fx.thrown();
+    return 'thrown';
   }
 
   applyGravity() {
@@ -364,7 +410,14 @@ export function drawFighter(ctx, f, time) {
   // Arms.
   const shX = f.x + d * 10;
   const shY = shoulderY + 6;
-  if (f.state === 'attack' && f.attack === 'jab') {
+  if (f.state === 'attack' && f.attack === 'throw') {
+    // The grab: both arms reach forward together to seize the foe, the
+    // body leaning into the throw — the pose reads before the toss lands.
+    const ext = f.stateFrame > MOVES.throw.startup ? 1 : 0.4;
+    limb(ctx, shX, shY, f.x + d * (24 + 40 * ext), shY - 10, 13, s.skin);
+    limb(ctx, shX - d * 6, shY + 6, f.x + d * (20 + 36 * ext), shY + 8, 12, s.skin);
+    ellipse(ctx, f.x + d * (28 + 40 * ext), shY - 10, 9, 9, s.light);
+  } else if (f.state === 'attack' && f.attack === 'jab') {
     const move = MOVES.jab;
     const ext = f.stateFrame > move.startup ? 1 : 0.35;
     limb(ctx, shX, shY, f.x + d * (24 + 58 * ext), shY - 14, 13, s.skin);
