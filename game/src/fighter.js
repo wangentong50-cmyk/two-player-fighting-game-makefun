@@ -235,6 +235,15 @@ export class Fighter {
       const f = this.stateFrame;
       if (f === move.startup + 1 && this.attack === 'bolt' && !this.attackHasHit) {
         this.attackHasHit = true;
+        // A super's launch is a moment in itself: the screen freezes
+        // for a beat, flashes gold-white, and SUPER! shouts over the
+        // fighter — the biggest move in the game reads as the biggest
+        // moment, and both players know a super just left the hand.
+        if (this.superBolt) {
+          fx.hitstop(10);
+          fx.flash();
+          fx.floatText(this.x, this.y - 200, 'SUPER!', '#ffd23e');
+        }
         fx.bolt(this, this.front + this.facing * 20, this.y - 105, this.superBolt, this.superKind);
       }
       if (f > move.startup && f <= move.startup + move.active && !this.attackHasHit) {
