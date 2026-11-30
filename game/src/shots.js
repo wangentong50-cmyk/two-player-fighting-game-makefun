@@ -1,11 +1,11 @@
 // Screenshot scenes: each one plays the real rules forward from a fresh
 // match for a fixed number of steps, so the frame is what a short game
 // really looks like and the same seed always gives the same frame.
-// ?shot=title | fight | ko | counter | parry | super | clash | supers | airkick | win
+// ?shot=title | fight | ko | counter | parry | super | clash | supers | airkick | throw | win
 import { MATCH } from './config.js';
 import { startMatch, stepMatch } from './game.js';
 
-const blank = () => ({ left: false, right: false, jump: false, block: false, jab: false, kick: false, bolt: false });
+const blank = () => ({ left: false, right: false, jump: false, block: false, jab: false, kick: false, bolt: false, throw: false });
 
 // The cover frame: a fireball in flight just after Ember's kick combo.
 const FIGHT_FREEZE_FIGHT_FRAMES = 320;
@@ -232,7 +232,38 @@ function airkickScript(match) {
   };
 }
 
+// The throw frame: Tide turtles behind her block, Ember walks in and
+// grabs her clean through it — the foe tossed into the air with THROW!
+// on screen, the answer to a blocker in one frame.
+function throwScript(match) {
+  let thrown = false;
+  return (f) => {
+    const i1 = blank();
+    const i2 = blank();
+    if (match.phase !== 'fight') return [i1, i2];
+    const gap = match.p2.x - match.p1.x;
+    if (gap > 80) { i1.right = true; i2.left = true; return [i1, i2]; }
+    i2.block = true;
+    if (!thrown && match.p1.state === 'idle') { i1.throw = true; thrown = true; }
+    return [i1, i2];
+  };
+}
+
 export function stageShot(name, match) {
+  if (name === 'throw') {
+    startMatch(match);
+    stepFrames(match, MATCH.introFrames, null);
+    const script = throwScript(match);
+    for (let f = 0; f < 20000 && match.throws < 1; f += 1) {
+      const [i1, i2] = script(f);
+      stepMatch(match, i1, i2);
+    }
+    // Freeze 14 frames after the grab: the throw's own 8-frame hitstop
+    // freezes the first of them, then the foe rises clear of the ground —
+    // the toss reads — while the THROW! shout (42 frames) is still full.
+    stepFrames(match, 14, null);
+    return;
+  }
   if (name === 'airkick') {
     startMatch(match);
     stepFrames(match, MATCH.introFrames, null);
