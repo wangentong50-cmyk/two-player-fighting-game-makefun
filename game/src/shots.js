@@ -367,6 +367,12 @@ function comboScript(match) {
 }
 
 export function stageShot(name, match) {
+  if (name === 'intro') {
+    // Freeze mid-round-banner: ROUND 1 up, EMBER VS TIDE beneath it.
+    startMatch(match);
+    stepFrames(match, 40, null);
+    return;
+  }
   if (name === 'combo') {
     startMatch(match);
     stepFrames(match, MATCH.introFrames, null);
