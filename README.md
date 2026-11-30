@@ -4,7 +4,7 @@
 [![rank](https://make.fun/badge/best-two-player-fighting-game-20261129-1200/wangentong50-cmyk/two-player-fighting-game-makefun/rank.svg)](https://make.fun/bounty/best-two-player-fighting-game-20261129-1200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-two-player-fighting-game-20261129-1200)
 [![reward](https://make.fun/badge/best-two-player-fighting-game-20261129-1200/wangentong50-cmyk/two-player-fighting-game-makefun/reward.svg)](https://make.fun/bounty/best-two-player-fighting-game-20261129-1200?utm_source=github&utm_medium=readme&utm_campaign=best-two-player-fighting-game-20261129-1200)
 
-Ember vs Tide — a complete two-player fighting game on one keyboard. Two original fighters (Ember the fox flame, Tide the heron current) duel on a floating island dojo at sunset: health bars, a 60-second round timer, best-of-three rounds, jabs, kicks, jump-in air kicks with steerable jumps, blocks, timed parries, combos, counter hits, a meter-fed fireball with each fighter's own super — Ember's inferno bolt through the air, Tide's tidal wave along the ground (jump it!) — fireball clashes that feed both fighters' meters, hit-stop, sparks and a K.O. finish. Everything is drawn in code; the game runs from static files with no network request.
+Ember vs Tide — a complete two-player fighting game on one keyboard. Two original fighters (Ember the fox flame, Tide the heron current) duel on a floating island dojo at sunset: health bars, a 60-second round timer, best-of-three rounds, jabs, kicks, jump-in air kicks with steerable jumps, blocks, timed parries, throws that beat blocks (jump them, or strike them out), combos, counter hits, a meter-fed fireball with each fighter's own super — Ember's inferno bolt through the air, Tide's tidal wave along the ground (jump it!) — fireball clashes that feed both fighters' meters, hit-stop, sparks and a K.O. finish. Everything is drawn in code; the game runs from static files with no network request.
 
 ## Run it
 
@@ -12,7 +12,7 @@ Ember vs Tide — a complete two-player fighting game on one keyboard. Two origi
 node serve.ts
 ```
 
-Then open http://localhost:8080 — P1 plays with A/D/W/S + F (punch) + G (kick) + H (fireball), P2 with the arrow keys + , (punch) + . (kick) + / (fireball). Kick in the air for a diving kick, and hold A/D (or ←/→) mid-jump to steer the jump. Press Enter to start.
+Then open http://localhost:8080 — P1 plays with A/D/W/S + F (punch) + G (kick) + H (fireball) + J (throw), P2 with the arrow keys + , (punch) + . (kick) + / (fireball) + ; (throw). Kick in the air for a diving kick, and hold A/D (or ←/→) mid-jump to steer the jump. Throws beat blocks, strikes beat throws. Press Enter to start.
 
 ---
 
