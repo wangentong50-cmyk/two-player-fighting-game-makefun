@@ -2,7 +2,7 @@
 // match for a fixed number of steps, so the frame is what a short game
 // really looks like and the same seed always gives the same frame.
 // ?shot=title | fight | ko | counter | parry | super | clash | supers | airkick | throw | win
-import { MATCH } from './config.js';
+import { BOLT, MATCH } from './config.js';
 import { startMatch, stepMatch } from './game.js';
 
 const blank = () => ({ left: false, right: false, jump: false, block: false, jab: false, kick: false, bolt: false, throw: false });
@@ -367,6 +367,31 @@ function comboScript(match) {
 }
 
 export function stageShot(name, match) {
+  if (name === 'doubleko') {
+    // Both fighters at a sliver, two fireballs already in flight toward
+    // each other — they land on the same step, and the round is a draw.
+    startMatch(match);
+    stepFrames(match, MATCH.introFrames, null);
+    for (let f = 0; f < 70; f += 1) {
+      const a = blank(); a.right = true;
+      const b = blank(); b.left = true;
+      stepMatch(match, a, b);
+    }
+    match.p1.hp = 5;
+    match.p2.hp = 5;
+    match.bolts.push({
+      x: match.p2.x - 10, y: match.p2.y - 105, vx: 7.5,
+      owner: match.p1, life: BOLT.life, radius: BOLT.radius, damage: 8, isSuper: false,
+    });
+    match.bolts.push({
+      x: match.p1.x + 10, y: match.p1.y - 105, vx: -7.5,
+      owner: match.p2, life: BOLT.life, radius: BOLT.radius, damage: 8, isSuper: false,
+    });
+    stepMatch(match, blank(), blank());
+    // Freeze 30 frames into the round end: the DRAW banner is full size.
+    stepFrames(match, 30, null);
+    return;
+  }
   if (name === 'final') {
     // A decider, staged for real: Ember takes round 1, Tide takes
     // round 2, and round 3 opens as the FINAL ROUND.
