@@ -437,7 +437,33 @@ function wallsplatScript(match) {
   };
 }
 
+// The double-jump frame: Ember jumps, jumps again near the apex while
+// steering toward Tide, and dives in with an air kick.
+function doublejumpScript() {
+  return (f) => {
+    const i1 = blank();
+    const i2 = blank();
+    if (f < 35) i1.right = true;
+    if (f === 0 || f === 18) i1.jump = true;
+    if (f === 30) i1.kick = true;
+    return [i1, i2];
+  };
+}
+
 export function stageShot(name, match) {
+  if (name === 'doublejump') {
+    startMatch(match);
+    stepFrames(match, MATCH.introFrames, null);
+    const script = doublejumpScript();
+    for (let f = 0; f < 4000 && !(match.p1.state === 'attack' && match.p1.attack === 'airkick'); f += 1) {
+      const [i1, i2] = script(f);
+      stepMatch(match, i1, i2);
+    }
+    // Freeze 8 frames into the dive: Ember is high in the air above
+    // Tide, foot out, the double jump spent.
+    stepFrames(match, 8, null);
+    return;
+  }
   if (name === 'wallsplat') {
     startMatch(match);
     stepFrames(match, MATCH.introFrames, null);
