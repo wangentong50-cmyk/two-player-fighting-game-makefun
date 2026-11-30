@@ -723,6 +723,34 @@ function selfTest() {
     const m44 = createMatch(599);
     stageShot('wallsplat', m44);
     if (m44.wallSplats === 0) issues.push('wallsplat scene triggered no splat');
+    // Double jump check: a second jump in the air is allowed once per
+    // airtime, slightly weaker than the first, and no third jump — and
+    // landing resets the count.
+    const m45 = createMatch(600);
+    startMatch(m45);
+    for (let f = 0; f < 95; f += 1) stepMatch(m45, idle(), idle());
+    const dj0 = idle(); dj0.jump = true;
+    stepMatch(m45, dj0, idle());
+    if (m45.p1.jumpsUsed !== 1) issues.push(`first jump did not count (jumpsUsed=${m45.p1.jumpsUsed})`);
+    for (let f = 0; f < 15; f += 1) stepMatch(m45, idle(), idle());
+    const dj1 = idle(); dj1.jump = true;
+    stepMatch(m45, dj1, idle());
+    if (m45.p1.jumpsUsed !== 2) issues.push(`double jump did not count (jumpsUsed=${m45.p1.jumpsUsed})`);
+    if (m45.p1.vy >= 0) issues.push(`double jump did not go up (vy=${m45.p1.vy})`);
+    for (let f = 0; f < 5; f += 1) stepMatch(m45, idle(), idle());
+    const vyBeforeThird = m45.p1.vy;
+    const dj2 = idle(); dj2.jump = true;
+    stepMatch(m45, dj2, idle());
+    if (m45.p1.jumpsUsed !== 2) issues.push(`third jump was allowed (jumpsUsed=${m45.p1.jumpsUsed})`);
+    if (m45.p1.vy < vyBeforeThird) issues.push('third jump changed the velocity');
+    for (let f = 0; f < 300 && !m45.p1.onGround; f += 1) stepMatch(m45, idle(), idle());
+    if (m45.p1.jumpsUsed !== 0) issues.push(`landing did not reset the jump count (jumpsUsed=${m45.p1.jumpsUsed})`);
+    // Scene check: the double-jump scene freezes mid-dive with the
+    // air kick out and both jumps spent.
+    const m46 = createMatch(601);
+    stageShot('doublejump', m46);
+    if (!(m46.p1.state === 'attack' && m46.p1.attack === 'airkick')) issues.push(`doublejump scene froze outside the dive (state=${m46.p1.state} attack=${m46.p1.attack})`);
+    if (m46.p1.jumpsUsed !== 2) issues.push(`doublejump scene spent the wrong jump count (jumpsUsed=${m46.p1.jumpsUsed})`);
     renderMatch(ctx, match);
   } catch (err) {
     issues.push(`exception: ${err && err.message ? err.message : String(err)}`);
