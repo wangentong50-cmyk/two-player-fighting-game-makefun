@@ -5,7 +5,7 @@
 import { BOLT, MATCH } from './config.js';
 import { startMatch, stepMatch } from './game.js';
 
-const blank = () => ({ left: false, right: false, jump: false, block: false, jab: false, kick: false, bolt: false, throw: false });
+const blank = () => ({ left: false, right: false, jump: false, block: false, jab: false, kick: false, bolt: false, throw: false, taunt: false });
 
 // The cover frame: a fireball in flight just after Ember's kick combo.
 const FIGHT_FREEZE_FIGHT_FRAMES = 320;
@@ -366,7 +366,35 @@ function comboScript(match) {
   };
 }
 
+// The taunt frame: Ember walks in and mocks Tide from mid-range — arm
+// raised, TAUNT! in gold overhead, the meter visibly fuller. Swagger
+// with a price: the pose holds for 40 frames.
+function tauntScript(match) {
+  return (f) => {
+    const i1 = blank();
+    const i2 = blank();
+    if (match.phase !== 'fight') return [i1, i2];
+    const gap = match.p2.x - match.p1.x;
+    if (gap > 200) { i1.right = true; i2.left = true; return [i1, i2]; }
+    if (match.p1.state === 'idle') i1.taunt = true;
+    return [i1, i2];
+  };
+}
+
 export function stageShot(name, match) {
+  if (name === 'taunt') {
+    startMatch(match);
+    stepFrames(match, MATCH.introFrames, null);
+    const script = tauntScript(match);
+    for (let f = 0; f < 20000 && match.p1.state !== 'taunt'; f += 1) {
+      const [i1, i2] = script(f);
+      stepMatch(match, i1, i2);
+    }
+    // Freeze 10 frames into the pose: the TAUNT! shout (42 frames) is
+    // still full and the arm is still raised.
+    stepFrames(match, 10, null);
+    return;
+  }
   if (name === 'matchpoint') {
     // Ember takes round 1, and round 2 opens with her one round from
     // the match: MATCH POINT under her health bar, ROUND 2 above.
