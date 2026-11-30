@@ -1,7 +1,7 @@
 // One fighter: its state machine (idle, walk, jump, attack, block, hit, KO),
 // its physics, its moves, and its procedurally drawn body. Two fighters share
 // this class; their palettes and silhouettes come from config.js.
-import { ARENA, BOLT, COMBO_WINDOW, COUNTER, FIGHTERS, GROUND_Y, GUARD, MOVES, PARRY, PHYSICS, RAGE, SUPER_BOLT, TAUNT, WALL_SPLAT } from './config.js';
+import { ARENA, BOLT, COMBO_WINDOW, COUNTER, DOUBLE_JUMP, FIGHTERS, GROUND_Y, GUARD, MOVES, PARRY, PHYSICS, RAGE, SUPER_BOLT, TAUNT, WALL_SPLAT } from './config.js';
 
 const BODY_H = 150;
 const HALF_W = 26;
@@ -61,6 +61,7 @@ export class Fighter {
     this.comboTimer = 0;
     this.raged = false;
     this.comboDamage = 0;
+    this.jumpsUsed = 0;
     this.comboShown = false;
     this.blockChain = 0;
     this.blockChainTimer = 0;
@@ -309,6 +310,15 @@ export class Fighter {
       this.vy = PHYSICS.jumpVelocity;
       this.onGround = false;
       this.state = 'jump';
+      this.jumpsUsed = 1;
+      fx.dust(this.x, this.y, 5);
+      fx.sound('jump');
+    } else if (input.jump && !this.onGround && this.jumpsUsed < 2) {
+      // Double jump: one more jump in the air, slightly weaker than
+      // the first — a second chance to reach a jump-in or escape a
+      // corner, but only once per airtime.
+      this.vy = PHYSICS.jumpVelocity * DOUBLE_JUMP.velocityMul;
+      this.jumpsUsed = 2;
       fx.dust(this.x, this.y, 5);
       fx.sound('jump');
     }
@@ -436,6 +446,7 @@ export class Fighter {
         this.y = GROUND_Y;
         this.vy = 0;
         this.onGround = true;
+        this.jumpsUsed = 0;
         if (this.state === 'jump') { this.state = 'idle'; this.stateFrame = 0; }
       }
     }
