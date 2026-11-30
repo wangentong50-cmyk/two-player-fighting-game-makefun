@@ -488,6 +488,18 @@ function selfTest() {
     }
     renderMatch(ctx, m26);
     if (!m26.vsShown) issues.push('versus splash never drew in the intro');
+    // Final-round check: one round each, and the decider's intro reads
+    // FINAL ROUND instead of ROUND 3 — the scene plays two real rounds
+    // to get there.
+    const m27 = createMatch(580);
+    stageShot('final', m27);
+    if (m27.round !== 3 || m27.p1.wins !== 1 || m27.p2.wins !== 1) {
+      issues.push(`final scene did not reach a 1-1 decider (round=${m27.round} wins=${m27.p1.wins}-${m27.p2.wins})`);
+    }
+    if (m27.phase !== 'intro') issues.push(`final scene froze outside the intro (phase=${m27.phase})`);
+    renderMatch(ctx, m27);
+    if (!m27.finalRoundShown) issues.push('FINAL ROUND banner never drew in the decider');
+    if (!m27.vsShown) issues.push('versus splash never drew in the decider');
     renderMatch(ctx, match);
   } catch (err) {
     issues.push(`exception: ${err && err.message ? err.message : String(err)}`);
