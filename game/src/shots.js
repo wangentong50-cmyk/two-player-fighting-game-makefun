@@ -662,6 +662,19 @@ export function stageShot(name, match) {
     stepFrames(match, 45, null);
     return;
   }
+  if (name === 'comeback') {
+    startMatch(match);
+    stepFrames(match, MATCH.introFrames, null);
+    // Ember wins the round while raging: the roundEnd banner reads
+    // COMEBACK! with the red rage aura and the RAGE! shout still up.
+    const script = rageScript(match);
+    for (let f = 0; f < 20000 && match.phase !== 'roundEnd'; f += 1) {
+      const [i1, i2] = script(f);
+      stepMatch(match, i1, i2);
+    }
+    stepFrames(match, 8, null);
+    return;
+  }
   if (name === 'rage') {
     startMatch(match);
     stepFrames(match, MATCH.introFrames, null);
