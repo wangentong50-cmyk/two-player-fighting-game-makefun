@@ -610,6 +610,33 @@ function selfTest() {
     stageShot('superflash', m35);
     if (m35.bolts.length === 0) issues.push('superflash scene has no bolt');
     if (m35.effects.flashValue <= 0) issues.push('superflash scene froze after the flash faded');
+    // PERFECT check: a round won without taking any damage is flagged
+    // PERFECT and carries a full meter into the next round.
+    const m36 = createMatch(591);
+    startMatch(m36);
+    for (let f = 0; f < 95; f += 1) stepMatch(m36, idle(), idle());
+    m36.p2.hp = 1;
+    let ko = false;
+    for (let f = 0; f < 600 && !ko; f += 1) {
+      if (m36.phase === 'roundEnd') { ko = true; break; }
+      const a = idle(); const b = idle();
+      if (m36.p2.x - m36.p1.x > 60) a.right = true;
+      else a.jab = true;
+      stepMatch(m36, a, b);
+    }
+    if (!ko) issues.push('perfect check never reached a KO');
+    else {
+      if (!m36.perfect) issues.push('flawless round was not flagged PERFECT');
+      if (m36.roundWinner !== m36.p1) issues.push('perfect check winner was not p1');
+      for (let f = 0; f < 300 && !(m36.round === 2 && m36.phase === 'fight'); f += 1) stepMatch(m36, idle(), idle());
+      if (m36.p1.meter !== 100) issues.push(`perfect did not carry a full meter (meter=${m36.p1.meter})`);
+    }
+    // Scene check: the perfect scene freezes in roundEnd with the
+    // PERFECT! banner up and the winner untouched.
+    const m37 = createMatch(592);
+    stageShot('perfect', m37);
+    if (m37.phase !== 'roundEnd') issues.push(`perfect scene did not reach roundEnd (phase=${m37.phase})`);
+    if (!m37.perfect) issues.push('perfect scene KO was not flawless');
     renderMatch(ctx, match);
   } catch (err) {
     issues.push(`exception: ${err && err.message ? err.message : String(err)}`);
