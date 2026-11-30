@@ -1,6 +1,6 @@
 // Browser wiring: the canvas, the keyboard, the animation loop, and the
 // ?shot= / ?selftest= modes the screenshots and the checks run on.
-import { CONTROLS, VIEW } from './config.js';
+import { ARENA, CONTROLS, VIEW } from './config.js';
 import { createMatch, renderMatch, startMatch, stepMatch } from './game.js';
 import { stageShot } from './shots.js';
 import { setMuted, toggleMute, isMuted, unlockAudio } from './audio.js';
@@ -698,6 +698,31 @@ function selfTest() {
     if (m42.phase !== 'matchEnd') issues.push(`win scene did not reach matchEnd (phase=${m42.phase})`);
     renderMatch(ctx, m42);
     if (!m42.rematchHintShown) issues.push('winner screen never offered the R rematch key');
+    // Wall splat check: a heavy kick on a fighter pinned against the
+    // wall sticks them there — extra stun, a shout, and a counter.
+    const m43 = createMatch(598);
+    startMatch(m43);
+    for (let f = 0; f < 95; f += 1) stepMatch(m43, idle(), idle());
+    m43.p2.x = ARENA.right - 2;
+    let splat = false;
+    for (let f = 0; f < 600 && !splat; f += 1) {
+      const a = idle(); const b = idle();
+      if (m43.p2.x - m43.p1.x > 130) a.right = true;
+      else a.kick = true;
+      stepMatch(m43, a, b);
+      if (m43.wallSplats > 0) splat = true;
+    }
+    if (!splat) issues.push('wall splat never triggered');
+    else {
+      if (m43.p2.hitstun < 30) issues.push(`wall splat did not extend the stun (hitstun=${m43.p2.hitstun})`);
+      const shouted = m43.effects.texts.some((t) => t.text === 'WALL SPLAT!');
+      if (!shouted) issues.push('wall splat did not shout WALL SPLAT!');
+    }
+    // Scene check: the wall-splat scene freezes just after the splat,
+    // with the counter at 1 and the shout on screen.
+    const m44 = createMatch(599);
+    stageShot('wallsplat', m44);
+    if (m44.wallSplats === 0) issues.push('wallsplat scene triggered no splat');
     renderMatch(ctx, match);
   } catch (err) {
     issues.push(`exception: ${err && err.message ? err.message : String(err)}`);
