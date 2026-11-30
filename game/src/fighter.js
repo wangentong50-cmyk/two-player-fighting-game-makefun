@@ -28,6 +28,9 @@ export class Fighter {
     this.combo = 0;
     this.comboTimer = 0;
     this.raged = false;
+    // A combo's running damage total, told once the combo ends.
+    this.comboDamage = 0;
+    this.comboShown = false;
     // Guard break: blocked strikes pile up on the guard — five inside a
     // short window shatter it, and the chain fades if the pressure stops.
     this.blockChain = 0;
@@ -57,8 +60,22 @@ export class Fighter {
     this.combo = 0;
     this.comboTimer = 0;
     this.raged = false;
+    this.comboDamage = 0;
+    this.comboShown = false;
     this.blockChain = 0;
     this.blockChainTimer = 0;
+  }
+
+  // A combo's story, told once it ends: how many hits it held and how
+  // much damage it dealt — then the count resets for the next one.
+  endCombo(fx) {
+    if (this.combo >= 2 && this.comboDamage > 0) {
+      fx.floatText(this.x, this.y - 240, `${this.combo} HITS · ${this.comboDamage} DMG`, '#ffd23e');
+      this.comboShown = true;
+    }
+    this.combo = 0;
+    this.comboTimer = 0;
+    this.comboDamage = 0;
   }
 
   // Rage: down to the last quarter of health, the fighter hits 50%
@@ -121,8 +138,7 @@ export class Fighter {
       if (this.blockChain >= GUARD.breakAfter) {
         this.blockChain = 0;
         this.blockChainTimer = 0;
-        this.combo = 0;
-        this.comboTimer = 0;
+        this.endCombo(fx);
         this.state = 'hit';
         this.stateFrame = 0;
         this.hitstun = GUARD.stun;
@@ -146,8 +162,9 @@ export class Fighter {
     }
     this.hp = Math.max(0, this.hp - damage);
     this.meter = Math.min(100, this.meter + 8 * (this.raging ? RAGE.meterMul : 1));
-    this.combo = 0;
-    this.comboTimer = 0;
+    // Taking a hit ends the defender's own combo — its total is told
+    // before the count resets.
+    this.endCombo(fx);
     this.state = this.hp > 0 ? 'hit' : 'ko';
     this.stateFrame = 0;
     this.hitstun = move.hitstun;
@@ -174,7 +191,7 @@ export class Fighter {
     if (this.state === 'block') this.blockFrame += 1;
     if (this.comboTimer > 0) {
       this.comboTimer -= 1;
-      if (this.comboTimer === 0) this.combo = 0;
+      if (this.comboTimer === 0) this.endCombo(fx);
     }
     // A guard under no pressure recovers: the break chain fades.
     if (this.blockChainTimer > 0) {
@@ -316,6 +333,7 @@ export class Fighter {
       // Match stats: the damage that actually landed, and the best
       // combo of the match — the winner's screen reports both.
       this.dmgDealt += foeHpBefore - foe.hp;
+      this.comboDamage += foeHpBefore - foe.hp;
       fx.hitLanded();
       if (this.combo > this.maxCombo) this.maxCombo = this.combo;
       if (this.combo >= 2) fx.floatText(this.x, this.y - 210, `${this.combo} HITS!`, '#ffd23e');
@@ -349,8 +367,7 @@ export class Fighter {
   takeThrow(fromX, fx) {
     this.hp = Math.max(0, this.hp - MOVES.throw.damage);
     this.meter = Math.min(100, this.meter + 8);
-    this.combo = 0;
-    this.comboTimer = 0;
+    this.endCombo(fx);
     this.state = this.hp > 0 ? 'hit' : 'ko';
     this.stateFrame = 0;
     this.hitstun = MOVES.throw.hitstun;
