@@ -49,6 +49,12 @@ export const COMBO_WINDOW = 90;
 // worth the wait. It spends the whole meter, so it is a commitment.
 export const SUPER_BOLT = { damage: 14, radius: 22, speed: 9, cost: 100, color: '#ffd23e', core: '#fff3c4' };
 
+// Tide's super is a different beast: a tidal wave that rolls along the
+// ground instead of flying through the air. It can only be dodged by
+// jumping over it (or blocked for chip) — so the two fighters' supers
+// demand opposite answers, and the match-up has a real decision in it.
+export const TIDE_WAVE = { damage: 14, speed: 6, cost: 100, radius: 30, color: '#3fa9f5', core: '#d6f6ff' };
+
 // Fireball clash: two opposing bolts that meet mid-air cancel in a burst
 // of sparks and feed both fighters' meters — a fireball war builds the
 // super, so throwing fireballs at each other is a real decision, not a
@@ -69,6 +75,7 @@ export const FIGHTERS = {
   ember: {
     name: 'EMBER',
     title: 'the Fox Flame',
+    superName: 'INFERNO BOLT',
     skin: '#ff7a3c', dark: '#c33d12', light: '#ffc46b', accent: '#ffe9a8',
     cloth: '#8e1f2f', trim: '#ffd23e',
     walkSpeed: 3.9, jabRange: 92, kickRange: 112, kickDamage: 8,
@@ -76,6 +83,7 @@ export const FIGHTERS = {
   tide: {
     name: 'TIDE',
     title: 'the Heron Current',
+    superName: 'TIDAL WAVE',
     skin: '#3fa9f5', dark: '#155e9e', light: '#8fd8ff', accent: '#d6f6ff',
     cloth: '#123f6b', trim: '#7dfcd2',
     walkSpeed: 3.1, jabRange: 80, kickRange: 136, kickDamage: 11,
