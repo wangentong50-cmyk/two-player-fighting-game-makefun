@@ -1,7 +1,7 @@
 // The match: its phases (title, intro, fight, round end, match end), the
 // round timer, projectiles, and the single step that advances everything.
 // main.js wires this to the browser; shots.js drives it script-first.
-import { BOLT, CLASH, FIRST_BLOOD, GROUND_Y, MATCH, MOVES, RAGE, STEP, SUPER_BOLT, TIDE_WAVE, VIEW } from './config.js';
+import { BOLT, CLASH, FIRST_BLOOD, GROUND_Y, MATCH, MOVES, RAGE, STEP, SUPER_BOLT, TIDE_WAVE, VIEW, WIN_QUOTES } from './config.js';
 import { drawFighter, Fighter } from './fighter.js';
 import { Effects } from './effects.js';
 import { Stage } from './stage.js';
@@ -47,6 +47,8 @@ export function createMatch(seed = 1234) {
     matchPointShown: false,
     // Set when the winner's screen has offered the R rematch key.
     rematchHintShown: false,
+    // Set when the winner's quote has been drawn on the match-end screen.
+    winQuoteShown: false,
     // First blood: the first clean hit of the round. Reset each round.
     firstBlood: false,
     // Timer danger: the 10-second warning fires once per round, when
@@ -498,6 +500,14 @@ export function renderMatch(ctx, match) {
     // The match's story in numbers: who dealt what, whose best combo,
     // and how the whole match played out.
     drawMatchStats(ctx, match);
+    // The winner gets the last word: a line that fits the fighter,
+    // picked by the round count so it is deterministic.
+    const quote = WIN_QUOTES[w.key][(match.round - 1) % WIN_QUOTES[w.key].length];
+    ctx.font = 'italic bold 24px "Trebuchet MS", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ffe9a8';
+    ctx.fillText(`"${quote}"`, VIEW.width / 2, 592);
+    match.winQuoteShown = true;
   }
 
   // KO flash: a white blink over everything, fading fast.
