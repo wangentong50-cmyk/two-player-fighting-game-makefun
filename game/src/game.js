@@ -46,6 +46,9 @@ export function createMatch(seed = 1234) {
     matchPointShown: false,
     // First blood: the first clean hit of the round. Reset each round.
     firstBlood: false,
+    // Timer danger: the 10-second warning fires once per round, when
+    // the clock crosses 10 seconds left.
+    tenSecondWarned: false,
     // PERFECT: the round's winner took no damage at all. perfectWinner
     // carries a full meter into the next round as the crowd's reward.
     perfect: false,
@@ -140,6 +143,7 @@ export function startRound(match) {
   match.endKind = null;
   match.perfect = false;
   match.firstBlood = false;
+  match.tenSecondWarned = false;
   // A PERFECT in the last round carries a full meter into this one —
   // the crowd's roar, banked. Spent once: the next round starts clean.
   if (match.perfectWinner) {
@@ -280,6 +284,15 @@ export function stepMatch(match, input1, input2) {
       match.timeLeft -= STEP;
       stepFighters(match, input1, input2, fx);
       stepBolts(match, fx);
+    }
+    // The last ten seconds: a one-time shout and a pulsing red clock,
+    // so both players feel the round running out — not just see a small
+    // number tick down. Sudden death has its own clock (0), so it is
+    // excluded here.
+    if (match.timeLeft <= 10 && match.timeLeft > 0 && !match.tenSecondWarned && !match.suddenDeath) {
+      match.tenSecondWarned = true;
+      fx.floatText(VIEW.width / 2, 190, 'FINAL 10 SECONDS!', '#ff5340');
+      fx.sound('clash');
     }
     const { p1, p2 } = match;
     if (!p1.alive || !p2.alive) {
