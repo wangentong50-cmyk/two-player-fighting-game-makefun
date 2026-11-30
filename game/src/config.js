@@ -78,6 +78,13 @@ export const RAGE = { hpBelow: 25, damageMul: 1.5, meterMul: 2 };
 // timed answer stays clean, and the chain fades if the pressure stops.
 export const GUARD = { breakAfter: 5, window: 150, stun: 45 };
 
+// The winner's last word: a line that fits the fighter, picked by the
+// round count so it is deterministic in screenshots.
+export const WIN_QUOTES = {
+  ember: ['The flame never dies.', 'Burn bright, fade never.'],
+  tide: ['The current always wins.', 'Still waters run deep.'],
+};
+
 // Double jump: one more jump in the air, slightly weaker than the
 // first — a second chance to reach a jump-in or escape a corner, but
 // only once per airtime. Landing resets the count.
