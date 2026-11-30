@@ -358,6 +358,9 @@ export class Fighter {
       fx.sound('clash');
     }
     if (result === 'hit') {
+      // First blood: the first clean hit of the round is a moment —
+      // a shout, and a small meter bonus for the fighter who drew it.
+      fx.firstBlood(this, foe.x, foe.y);
       // Blows landed in quick succession count up as a combo.
       this.combo += 1;
       this.comboTimer = COMBO_WINDOW;
@@ -386,6 +389,7 @@ export class Fighter {
     const foeHpBefore = foe.hp;
     foe.takeThrow(this.x, fx);
     this.dmgDealt += foeHpBefore - foe.hp;
+    fx.firstBlood(this, foe.x, foe.y);
     this.meter = Math.min(100, this.meter + MOVES.throw.meter);
     fx.hitstop(MOVES.throw.hitstop);
     fx.shake(8);
