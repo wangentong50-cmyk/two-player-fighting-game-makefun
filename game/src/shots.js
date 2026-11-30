@@ -24,7 +24,7 @@ function fightScript(f) {
   return [i1, i2];
 }
 
-function stepFrames(match, count, script) {
+export function stepFrames(match, count, script) {
   for (let f = 0; f < count; f += 1) {
     const [i1, i2] = script ? script(f) : [blank(), blank()];
     stepMatch(match, i1, i2);
@@ -78,7 +78,22 @@ function parryScript() {
 // the meter — blocked jabs still pay meter, and Tide only takes chip
 // damage — then she steps back for room and spends the full meter on an
 // inferno bolt, frozen mid-flight: gold, glowing, trailing fire.
-function superScript() {
+// The super-flash frame: walk in and fire the super at frame 45 — the
+// bolt spawns 16 frames later, and the scene freezes 3 frames after
+// that, mid-flash. The walk-in stays short on purpose: any closer and
+// the bolt would hit Tide on the frame it spawns. The meter is staged
+// by the scene, not earned here.
+function superflashScript() {
+  return (f) => {
+    const i1 = blank();
+    const i2 = blank();
+    if (f < 45) { i1.right = true; i2.left = true; }
+    else if (f === 45) { i1.bolt = true; }
+    return [i1, i2];
+  };
+}
+
+export function superScript() {
   return (f) => {
     const i1 = blank();
     const i2 = blank();
@@ -614,6 +629,18 @@ export function stageShot(name, match) {
       stepMatch(match, i1, i2);
     }
     stepFrames(match, 3, null);
+    return;
+  }
+  if (name === 'superflash') {
+    startMatch(match);
+    stepFrames(match, MATCH.introFrames, null);
+    // A full meter is staged directly: the scene is about the launch
+    // flash, not about earning the meter first. Walk in, fire the super
+    // at frame 45, freeze 3 frames after it spawns (frame 64): the
+    // flash is still ~60% bright, the SUPER! shout is fresh, the bolt
+    // is just leaving the hand.
+    match.p1.meter = 100;
+    stepFrames(match, 64, superflashScript());
     return;
   }
   if (name === 'super') {
