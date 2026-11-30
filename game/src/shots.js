@@ -367,6 +367,49 @@ function comboScript(match) {
 }
 
 export function stageShot(name, match) {
+  if (name === 'final') {
+    // A decider, staged for real: Ember takes round 1, Tide takes
+    // round 2, and round 3 opens as the FINAL ROUND.
+    startMatch(match);
+    stepFrames(match, MATCH.introFrames, null);
+    const winRound = () => {
+      const script = koScript(match);
+      for (let f = 0; f < 20000 && match.phase !== 'roundEnd'; f += 1) {
+        const [i1, i2] = script(f);
+        stepMatch(match, i1, i2);
+      }
+      for (let f = 0; f < 20000 && match.phase !== 'intro'; f += 1) {
+        stepMatch(match, blank(), blank());
+      }
+    };
+    // Round 1 goes to Ember with the standard KO script; round 2 must
+    // go to Tide, so mirror it: Tide walks Ember down instead.
+    winRound();
+    const tideScript = (f) => {
+      const i1 = blank();
+      const i2 = blank();
+      if (match.phase !== 'fight') return [i1, i2];
+      const gap = match.p2.x - match.p1.x;
+      if (gap > 95) { i2.left = true; return [i1, i2]; }
+      if (match.p2.state === 'idle') {
+        if (f % 3 === 0) i2.kick = true;
+        else if (f % 3 === 1) i2.jab = true;
+      }
+      if (f % 5 === 0) i1.block = true;
+      return [i1, i2];
+    };
+    for (let f = 0; f < 20000 && match.phase !== 'roundEnd'; f += 1) {
+      const [i1, i2] = tideScript(f);
+      stepMatch(match, i1, i2);
+    }
+    for (let f = 0; f < 20000 && match.phase !== 'intro'; f += 1) {
+      stepMatch(match, blank(), blank());
+    }
+    // Freeze 40 frames into the decider's intro: FINAL ROUND up, EMBER
+    // VS TIDE beneath it.
+    stepFrames(match, 40, null);
+    return;
+  }
   if (name === 'intro') {
     // Freeze mid-round-banner: ROUND 1 up, EMBER VS TIDE beneath it.
     startMatch(match);
