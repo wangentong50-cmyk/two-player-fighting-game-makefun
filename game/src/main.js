@@ -146,6 +146,12 @@ function selfTest() {
       stepMatch(m3, a, b);
     }
     if (m3.p1.combo < 2) issues.push(`combo counter never reached 2 (combo=${m3.p1.combo})`);
+    // Clash check: the scripted clash scene must end with the two
+    // fireballs cancelled mid-air and both meters fed by the clash.
+    const m4 = createMatch(999);
+    stageShot('clash', m4);
+    if (m4.clashes !== 1) issues.push(`fireball clash never fired (clashes=${m4.clashes})`);
+    if (m4.p1.meter < 10 || m4.p2.meter < 10) issues.push(`clash paid no meter (p1=${m4.p1.meter} p2=${m4.p2.meter})`);
     renderMatch(ctx, match);
   } catch (err) {
     issues.push(`exception: ${err && err.message ? err.message : String(err)}`);
