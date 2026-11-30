@@ -154,7 +154,7 @@ export function drawHud(ctx, match) {
     ctx.textAlign = 'center';
     ctx.fillStyle = 'rgba(255,255,255,0.85)';
     ctx.fillText('P1: A/D move · W jump · S block (timed = parry) · F punch · G kick · H fireball · J throw · M mute', cx, VIEW.height - 66);
-    ctx.fillText('P2: ←/→ move · ↑ jump · ↓ block (timed = parry) · , punch · . kick · / fireball · ; throw', cx, VIEW.height - 42);
+    ctx.fillText('P2: ←/→ move · ↑ jump · ↓ block (timed = parry) · , punch · . kick · / fireball · ; throw · P pause', cx, VIEW.height - 42);
   }
 
   // Muted: a small tag at the bottom centre, so a silent game never
