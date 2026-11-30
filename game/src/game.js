@@ -58,6 +58,9 @@ export function createMatch(seed = 1234) {
     // carries a full meter into the next round as the crowd's reward.
     perfect: false,
     perfectWinner: null,
+    // COMEBACK: the round's winner was raging (last quarter of health)
+    // when they took the round — the low-health fighter clawed it back.
+    comeback: false,
   };
 }
 
@@ -150,6 +153,7 @@ export function startRound(match) {
   match.perfect = false;
   match.firstBlood = false;
   match.tenSecondWarned = false;
+  match.comeback = false;
   // A PERFECT in the last round carries a full meter into this one —
   // the crowd's roar, banked. Spent once: the next round starts clean.
   if (match.perfectWinner) {
@@ -178,6 +182,11 @@ function endRound(match, winner, kind) {
     if (kind === 'ko' && winner.hp === 100) {
       match.perfect = true;
       match.perfectWinner = winner;
+    }
+    // A comeback: the winner was raging when they took the round — the
+    // low-health fighter clawed it back from the brink.
+    if (kind === 'ko' && winner.raging) {
+      match.comeback = true;
     }
   }
 }
@@ -492,6 +501,7 @@ export function renderMatch(ctx, match) {
     if (match.endKind === 'draw') banner(ctx, 'DRAW', 'No one takes the round', progress);
     else if (match.endKind === 'time') banner(ctx, 'TIME UP', `${match.roundWinner.spec.name} takes the round`, progress, '#ffd23e');
     else if (match.perfect) banner(ctx, 'PERFECT!', `${match.roundWinner.spec.name} takes the round — untouched!`, progress, '#ffd23e');
+    else if (match.comeback) banner(ctx, 'COMEBACK!', `${match.roundWinner.spec.name} takes the round — from the brink!`, progress, '#ff5340');
     else banner(ctx, 'K.O.!', `${match.roundWinner.spec.name} takes the round`, progress, '#ff5340');
   } else if (match.phase === 'matchEnd') {
     const w = match.winner;
