@@ -321,7 +321,46 @@ function guardbreakScript(match) {
   };
 }
 
+// The air-block frame: both fighters jump together, Ember dives in with
+// an air kick — and Tide, guard up mid-air, turns it aside with a BLOCKED
+// spark instead of taking the full kick. The jump-in has an answer now.
+function airblockScript(match) {
+  let jumpFrame = -1;
+  return (f) => {
+    const i1 = blank();
+    const i2 = blank();
+    if (match.phase !== 'fight') return [i1, i2];
+    const gap = match.p2.x - match.p1.x;
+    if (gap > 95) { i1.right = true; i2.left = true; return [i1, i2]; }
+    if (match.p1.onGround && match.p2.onGround && jumpFrame < 0) {
+      i1.jump = true; i2.jump = true; jumpFrame = f; return [i1, i2];
+    }
+    if (jumpFrame >= 0) {
+      const jf = f - jumpFrame;
+      if (jf < 30) i1.right = true;
+      if (jf === 14) i1.kick = true;
+      if (!match.p2.onGround) i2.block = true;
+      // Both feet back down with no block landed: jump again and retry.
+      if (match.p1.onGround && match.p2.onGround) jumpFrame = -1;
+    }
+    return [i1, i2];
+  };
+}
+
 export function stageShot(name, match) {
+  if (name === 'airblock') {
+    startMatch(match);
+    stepFrames(match, MATCH.introFrames, null);
+    const script = airblockScript(match);
+    for (let f = 0; f < 20000 && match.p2.hp >= 100; f += 1) {
+      const [i1, i2] = script(f);
+      stepMatch(match, i1, i2);
+    }
+    // Freeze 6 frames after the block: the BLOCKED shout (42 frames)
+    // and the blue guard spark are still on screen.
+    stepFrames(match, 6, null);
+    return;
+  }
   if (name === 'guardbreak') {
     startMatch(match);
     stepFrames(match, MATCH.introFrames, null);
