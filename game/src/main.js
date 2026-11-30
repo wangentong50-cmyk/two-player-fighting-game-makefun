@@ -670,6 +670,24 @@ function selfTest() {
     stageShot('firstblood', m39);
     if (!m39.firstBlood) issues.push('firstblood scene landed no first blood');
     if (m39.p1.meter < 12) issues.push(`firstblood scene banked no meter (meter=${m39.p1.meter})`);
+    // Timer danger check: crossing 10 seconds left fires the warning
+    // once, with the shout on screen.
+    const m40 = createMatch(595);
+    startMatch(m40);
+    for (let f = 0; f < 95; f += 1) stepMatch(m40, idle(), idle());
+    m40.timeLeft = 10.5;
+    for (let f = 0; f < 40; f += 1) stepMatch(m40, idle(), idle());
+    if (!m40.tenSecondWarned) issues.push('10-second warning never fired');
+    if (m40.timeLeft > 10) issues.push(`timer did not cross 10 (timeLeft=${m40.timeLeft})`);
+    const warned = m40.effects.texts.some((t) => t.text === 'FINAL 10 SECONDS!');
+    if (!warned) issues.push('FINAL 10 SECONDS! never shouted');
+    // Scene check: the timer-danger scene freezes mid-fight with the
+    // clock under 10 and the warning already fired.
+    const m41 = createMatch(596);
+    stageShot('timerdanger', m41);
+    if (m41.phase !== 'fight') issues.push(`timerdanger scene left the fight (phase=${m41.phase})`);
+    if (!m41.tenSecondWarned) issues.push('timerdanger scene never fired the warning');
+    if (m41.timeLeft > 10) issues.push(`timerdanger scene clock above 10 (timeLeft=${m41.timeLeft})`);
     renderMatch(ctx, match);
   } catch (err) {
     issues.push(`exception: ${err && err.message ? err.message : String(err)}`);
