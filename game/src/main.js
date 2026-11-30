@@ -36,6 +36,7 @@ window.addEventListener('keydown', (event) => {
   unlockAudio();
   if (event.code === 'Enter') advance();
   if (event.code === 'KeyM') toggleMute();
+  if (event.code === 'KeyP') match.paused = !match.paused;
 });
 window.addEventListener('keyup', (event) => { held.delete(event.code); });
 canvas.addEventListener('mousedown', () => { unlockAudio(); advance(); });
@@ -517,6 +518,26 @@ function selfTest() {
     if (m28b.endKind !== 'ko' || m28b.roundWinner !== m28b.p1) {
       issues.push(`single K.O. did not crown Ember (kind=${m28b.endKind})`);
     }
+    // Pause check: a paused match does not advance — the timer, the
+    // fighters and the projectiles all freeze — and unpausing resumes it.
+    const m29 = createMatch(583);
+    startMatch(m29);
+    for (let f = 0; f < 95; f += 1) stepMatch(m29, idle(), idle());
+    for (let f = 0; f < 10; f += 1) stepMatch(m29, idle(), idle());
+    const timeBefore = m29.timeLeft;
+    m29.paused = true;
+    for (let f = 0; f < 30; f += 1) stepMatch(m29, idle(), idle());
+    if (m29.timeLeft !== timeBefore) issues.push(`paused match kept running (timeLeft=${m29.timeLeft}, was ${timeBefore})`);
+    m29.paused = false;
+    for (let f = 0; f < 10; f += 1) stepMatch(m29, idle(), idle());
+    if (m29.timeLeft >= timeBefore) issues.push('unpaused match did not resume');
+    // Scene check: the pause screenshot scene freezes mid-fight with
+    // the PAUSED banner drawn over it.
+    const m30 = createMatch(584);
+    stageShot('pause', m30);
+    if (!m30.paused) issues.push('pause scene never paused the match');
+    renderMatch(ctx, m30);
+    if (!m30.pausedShown) issues.push('PAUSED banner never drew in the pause scene');
     renderMatch(ctx, match);
   } catch (err) {
     issues.push(`exception: ${err && err.message ? err.message : String(err)}`);
