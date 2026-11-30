@@ -1,7 +1,7 @@
 // One fighter: its state machine (idle, walk, jump, attack, block, hit, KO),
 // its physics, its moves, and its procedurally drawn body. Two fighters share
 // this class; their palettes and silhouettes come from config.js.
-import { ARENA, BOLT, COMBO_WINDOW, COUNTER, FIGHTERS, GROUND_Y, MOVES, PARRY, PHYSICS, SUPER_BOLT } from './config.js';
+import { ARENA, BOLT, COMBO_WINDOW, COUNTER, FIGHTERS, GROUND_Y, MOVES, PARRY, PHYSICS, RAGE, SUPER_BOLT } from './config.js';
 
 const BODY_H = 150;
 const HALF_W = 26;
@@ -27,6 +27,7 @@ export class Fighter {
     this.blockFrame = 0;
     this.combo = 0;
     this.comboTimer = 0;
+    this.raged = false;
   }
 
   reset(x, facing) {
@@ -45,7 +46,12 @@ export class Fighter {
     this.blockFrame = 0;
     this.combo = 0;
     this.comboTimer = 0;
+    this.raged = false;
   }
+
+  // Rage: down to the last quarter of health, the fighter hits 50%
+  // harder and builds meter twice as fast — the comeback mechanic.
+  get raging() { return this.hp > 0 && this.hp <= RAGE.hpBelow; }
 
   get blocking() { return this.state === 'block'; }
   get alive() { return this.hp > 0; }
@@ -94,7 +100,7 @@ export class Fighter {
         return 'parried';
       }
       this.hp = Math.max(1, this.hp - 1);
-      this.meter = Math.min(100, this.meter + 4);
+      this.meter = Math.min(100, this.meter + 4 * (this.raging ? RAGE.meterMul : 1));
       this.state = 'hit';
       this.stateFrame = 0;
       this.hitstun = move.blockstun;
@@ -105,7 +111,7 @@ export class Fighter {
       return 'blocked';
     }
     this.hp = Math.max(0, this.hp - damage);
-    this.meter = Math.min(100, this.meter + 8);
+    this.meter = Math.min(100, this.meter + 8 * (this.raging ? RAGE.meterMul : 1));
     this.combo = 0;
     this.comboTimer = 0;
     this.state = this.hp > 0 ? 'hit' : 'ko';
@@ -120,6 +126,17 @@ export class Fighter {
 
   update(input, foe, fx) {
     this.stateFrame += 1;
+    // Rage wakes the moment the fighter drops to their last quarter of
+    // health: one shout and a burst, then the aura and the bonuses speak
+    // for themselves until the round ends.
+    if (this.raging && !this.raged) {
+      this.raged = true;
+      fx.burst(this.x, this.y - 95, '#ff5340', 18);
+      fx.floatText(this.x, this.y - 225, 'RAGE!', '#ff5340');
+      fx.hitstop(4);
+      fx.shake(5);
+      fx.sound('clash');
+    }
     if (this.state === 'block') this.blockFrame += 1;
     if (this.comboTimer > 0) {
       this.comboTimer -= 1;
@@ -220,8 +237,11 @@ export class Fighter {
     if (!inRange || !vertical) return false;
     // Counter hit: the foe is still winding up their own attack, so the
     // blow lands clean — more damage, a longer freeze, a shout on screen.
+    // Rage stacks on top of it: a raging counter is the hardest single
+    // hit in the game, and the read that earns it is the one to make.
     const counter = foe.state === 'attack' && foe.stateFrame <= MOVES[foe.attack].startup;
-    const dealt = counter ? Math.round(damage * COUNTER.damageMul) : damage;
+    let dealt = counter ? Math.round(damage * COUNTER.damageMul) : damage;
+    if (this.raging) dealt = Math.round(dealt * RAGE.damageMul);
     const result = foe.takeHit(move, this.x, fx, dealt, true);
     if (result === 'parried') {
       // The defender turned the blow aside: the attacker staggers,
@@ -250,7 +270,7 @@ export class Fighter {
     if (result === 'hit' && this.attack === 'airkick') {
       fx.floatText(foe.x, foe.y - 225, 'AIR KICK!', '#ffd23e');
     }
-    this.meter = Math.min(100, this.meter + move.meter);
+    this.meter = Math.min(100, this.meter + move.meter * (this.raging ? RAGE.meterMul : 1));
     fx.hitstop(move.hitstop);
     fx.shake(damage >= 9 ? 7 : 4);
     return result === 'hit' || result === 'blocked';
@@ -369,6 +389,19 @@ export function drawFighter(ctx, f, time) {
 
   // Ground shadow.
   ellipse(ctx, f.x, f.y + 4, 52, 9, 'rgba(0,0,0,0.32)');
+
+  // Rage aura: a pulsing red glow around a fighter on their last quarter
+  // of health, so the comeback reads from across the screen.
+  if (f.raging) {
+    const pulse = 0.30 + 0.14 * Math.sin(time * 0.3);
+    const glow = ctx.createRadialGradient(f.x, f.y - 80, 10, f.x, f.y - 80, 115);
+    glow.addColorStop(0, `rgba(255, 60, 60, ${pulse})`);
+    glow.addColorStop(1, 'rgba(255, 60, 60, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(f.x, f.y - 80, 115, 0, Math.PI * 2);
+    ctx.fill();
+  }
 
   // Legs.
   const swing = f.state === 'walk' ? Math.sin(f.walkPhase) * 22 : 0;
