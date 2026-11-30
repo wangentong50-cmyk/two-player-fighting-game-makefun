@@ -120,14 +120,14 @@ export function drawHud(ctx, match) {
   ctx.fillText('SUPER  [H]', leftX, VIEW.height - 34);
   if (ready1 > 0) {
     ctx.fillStyle = `rgba(255, 210, 62, ${0.55 + 0.45 * ready1})`;
-    ctx.fillText('READY!', leftX + 96, VIEW.height - 34);
+    ctx.fillText(`READY! ${p1.spec.superName}`, leftX + 96, VIEW.height - 34);
   }
   meter(ctx, leftX, VIEW.height - 26, 260, p1.meter / 100, '#ff9a3c', false, ready1);
   ctx.textAlign = 'right';
   ctx.fillText('[ / ]  SUPER', rightX, VIEW.height - 34);
   if (ready2 > 0) {
     ctx.fillStyle = `rgba(255, 210, 62, ${0.55 + 0.45 * ready2})`;
-    ctx.fillText('READY!', rightX - 96, VIEW.height - 34);
+    ctx.fillText(`READY! ${p2.spec.superName}`, rightX - 96, VIEW.height - 34);
   }
   meter(ctx, rightX - 260, VIEW.height - 26, 260, p2.meter / 100, '#3fa9f5', false, ready2);
 
