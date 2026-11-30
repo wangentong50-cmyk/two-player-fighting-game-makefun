@@ -9,7 +9,7 @@
 // keyboard, health bars, a round timer, best-of-three rounds, jabs, kicks,
 // jump-in air kicks with steerable jumps, a meter-fed fireball, each
 // fighter's own super (Ember's inferno bolt, Tide's tidal wave — jump it),
-// blocks, parries, combos, counter hits, fireball clashes that feed both
+// blocks, parries, throws that beat blocks, combos, counter hits, fireball clashes that feed both
 // meters, hit-stop, particles and a sunset island stage, all drawn in code. Put 3 or 4 PNG or JPEG screenshots in
 // screenshots/ (the first by name is the cover) and run it.
 //
