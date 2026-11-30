@@ -758,6 +758,33 @@ function selfTest() {
     if (m47.phase !== 'matchEnd') issues.push(`win scene did not reach matchEnd (phase=${m47.phase})`);
     renderMatch(ctx, m47);
     if (!m47.winQuoteShown) issues.push('winner screen never drew the win quote');
+    // Comeback check: a round won while raging is flagged COMEBACK —
+    // and it is not a PERFECT, since the winner was hurt.
+    const m48 = createMatch(603);
+    startMatch(m48);
+    for (let f = 0; f < 95; f += 1) stepMatch(m48, idle(), idle());
+    m48.p1.hp = 20;
+    m48.p2.hp = 1;
+    let cko = false;
+    for (let f = 0; f < 600 && !cko; f += 1) {
+      if (m48.phase === 'roundEnd') { cko = true; break; }
+      const a = idle(); const b = idle();
+      if (m48.p2.x - m48.p1.x > 60) a.right = true;
+      else a.jab = true;
+      stepMatch(m48, a, b);
+    }
+    if (!cko) issues.push('comeback check never reached a KO');
+    else {
+      if (!m48.comeback) issues.push('raging round win was not flagged COMEBACK');
+      if (m48.perfect) issues.push('hurt round win was wrongly flagged PERFECT');
+      if (m48.roundWinner !== m48.p1) issues.push('comeback check winner was not p1');
+    }
+    // Scene check: the comeback scene freezes in roundEnd with the
+    // comeback flagged and Ember still raging.
+    const m49 = createMatch(604);
+    stageShot('comeback', m49);
+    if (m49.phase !== 'roundEnd') issues.push(`comeback scene did not reach roundEnd (phase=${m49.phase})`);
+    if (!m49.comeback) issues.push('comeback scene KO was not a comeback');
     renderMatch(ctx, match);
   } catch (err) {
     issues.push(`exception: ${err && err.message ? err.message : String(err)}`);
