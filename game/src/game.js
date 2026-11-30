@@ -1,7 +1,7 @@
 // The match: its phases (title, intro, fight, round end, match end), the
 // round timer, projectiles, and the single step that advances everything.
 // main.js wires this to the browser; shots.js drives it script-first.
-import { BOLT, CLASH, GROUND_Y, MATCH, MOVES, STEP, SUPER_BOLT, TIDE_WAVE, VIEW } from './config.js';
+import { BOLT, CLASH, GROUND_Y, MATCH, MOVES, RAGE, STEP, SUPER_BOLT, TIDE_WAVE, VIEW } from './config.js';
 import { drawFighter, Fighter } from './fighter.js';
 import { Effects } from './effects.js';
 import { Stage } from './stage.js';
@@ -51,22 +51,29 @@ function fxFor(match) {
       // of flying, so it is jumped over, not ducked under. Everything
       // else is a bolt through the air; a full-meter one is an inferno
       // bolt: bigger, faster, hotter.
+      // A raging fighter's fire burns hotter: their bolts and waves hit
+      // 50% harder too, so the comeback reaches across the screen.
+      const rageMul = owner.raging ? RAGE.damageMul : 1;
       if (isSuper && kind === 'wave') {
         match.bolts.push({
           x, y: GROUND_Y - 30,
           vx: owner.facing * TIDE_WAVE.speed,
           owner, life: BOLT.life, isWave: true,
-          radius: TIDE_WAVE.radius, damage: TIDE_WAVE.damage, isSuper: true,
+          radius: TIDE_WAVE.radius, damage: Math.round(TIDE_WAVE.damage * rageMul), isSuper: true,
         });
         match.boltsFired += 1;
         return;
       }
       const spec = isSuper ? SUPER_BOLT : BOLT;
+      // BOLT carries no damage of its own: the move table's 8 is the
+      // plain fireball's damage (takeHit's ?? fallback reads it). Keep
+      // that fallback: rounding undefined would poison the hit to NaN.
+      const boltDamage = Math.round((spec.damage ?? MOVES.bolt.damage) * rageMul);
       match.bolts.push({
         x, y,
         vx: owner.facing * (isSuper ? SUPER_BOLT.speed : BOLT.speed),
         owner, life: BOLT.life,
-        radius: spec.radius, damage: spec.damage, isSuper: !!isSuper,
+        radius: spec.radius, damage: boltDamage, isSuper: !!isSuper,
       });
       match.boltsFired += 1;
     },
@@ -326,11 +333,13 @@ export function renderMatch(ctx, match) {
     ctx.fillText('JUMP IN WITH A KICK — STEER YOUR JUMP IN THE AIR', VIEW.width / 2, 418);
     ctx.fillStyle = '#ffe9a8';
     ctx.fillText('THROWS BEAT BLOCKS — STRIKES BEAT THROWS', VIEW.width / 2, 444);
+    ctx.fillStyle = '#ff8a7a';
+    ctx.fillText('LOW HEALTH WAKES RAGE — HARDER HITS, FASTER METER', VIEW.width / 2, 470);
     const blink = 0.6 + 0.4 * Math.sin(match.time * 0.12);
     ctx.globalAlpha = blink;
     ctx.font = 'bold 26px "Trebuchet MS", sans-serif';
     ctx.fillStyle = '#ffe9a8';
-    ctx.fillText('PRESS ENTER OR CLICK TO FIGHT', VIEW.width / 2, 474);
+    ctx.fillText('PRESS ENTER OR CLICK TO FIGHT', VIEW.width / 2, 504);
     ctx.globalAlpha = 1;
   } else if (match.phase === 'intro') {
     if (match.phaseFrame < MATCH.fightFrames) {
