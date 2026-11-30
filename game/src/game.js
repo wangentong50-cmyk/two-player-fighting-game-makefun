@@ -44,6 +44,8 @@ export function createMatch(seed = 1234) {
     finalRoundShown: false,
     // Set when the MATCH POINT tag has been drawn under a health bar.
     matchPointShown: false,
+    // Set when the winner's screen has offered the R rematch key.
+    rematchHintShown: false,
     // First blood: the first clean hit of the round. Reset each round.
     firstBlood: false,
     // Timer danger: the 10-second warning fires once per round, when
@@ -489,7 +491,8 @@ export function renderMatch(ctx, match) {
     else banner(ctx, 'K.O.!', `${match.roundWinner.spec.name} takes the round`, progress, '#ff5340');
   } else if (match.phase === 'matchEnd') {
     const w = match.winner;
-    banner(ctx, `${w.spec.name} WINS!`, `${w.spec.title} · Press Enter to play again`, Math.min(1, match.phaseFrame / 30), '#ffd23e');
+    banner(ctx, `${w.spec.name} WINS!`, `${w.spec.title} · Press Enter or R to play again`, Math.min(1, match.phaseFrame / 30), '#ffd23e');
+    match.rematchHintShown = true;
     // The match's story in numbers: who dealt what, whose best combo,
     // and how the whole match played out.
     drawMatchStats(ctx, match);
