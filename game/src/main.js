@@ -284,6 +284,33 @@ function selfTest() {
     stageShot('rage', m13);
     if (m13.phase !== 'roundEnd' || m13.p2.hp !== 0) issues.push(`rage scene did not end in a K.O. (phase=${m13.phase} tide hp=${m13.p2.hp})`);
     if (!m13.p1.raging) issues.push('rage scene ended with Ember not raging');
+    // Stats check: two jabs in a row count 10 damage dealt and a best
+    // combo of 2; a fireball that lands adds its 8 on top.
+    const m14 = createMatch(565);
+    startMatch(m14);
+    for (let f = 0; f < 95; f += 1) stepMatch(m14, idle(), idle());
+    for (let f = 0; f < 70; f += 1) {
+      const a = idle(); a.right = true;
+      const b = idle(); b.left = true;
+      stepMatch(m14, a, b);
+    }
+    for (let f = 0; f < 60; f += 1) {
+      const a = idle();
+      const b = idle();
+      if (f === 0) a.jab = true;
+      if (f === 25) a.jab = true;
+      stepMatch(m14, a, b);
+    }
+    if (m14.p1.dmgDealt !== 10) issues.push(`damage dealt miscounted (dmgDealt=${m14.p1.dmgDealt}, expected 10)`);
+    if (m14.p1.maxCombo !== 2) issues.push(`best combo miscounted (maxCombo=${m14.p1.maxCombo}, expected 2)`);
+    if (m14.hitsLanded !== 2) issues.push(`landed hits miscounted (hitsLanded=${m14.hitsLanded}, expected 2)`);
+    // Scene check: the win screenshot scene must end with a winner and
+    // real numbers on the stats panel — the match's story, not just a KO.
+    const m15 = createMatch(566);
+    stageShot('win', m15);
+    if (m15.phase !== 'matchEnd' || !m15.winner) issues.push(`win scene did not end the match (phase=${m15.phase})`);
+    if (m15.p1.dmgDealt + m15.p2.dmgDealt <= 0) issues.push('win scene recorded no damage dealt');
+    if (m15.p1.maxCombo < 1 && m15.p2.maxCombo < 1) issues.push('win scene recorded no combo');
     renderMatch(ctx, match);
   } catch (err) {
     issues.push(`exception: ${err && err.message ? err.message : String(err)}`);
