@@ -462,6 +462,23 @@ function selfTest() {
     if (m23.p1.maxCombo !== 3) issues.push(`combo count wrong (maxCombo=${m23.p1.maxCombo}, expected 3)`);
     if (m23.p1.dmgDealt !== 15) issues.push(`combo damage wrong (dmgDealt=${m23.p1.dmgDealt}, expected 15)`);
     if (m23.p1.combo !== 0) issues.push(`combo did not reset after the total (combo=${m23.p1.combo})`);
+    // K.O. flare check: a round that ends in a K.O. flares the sunset,
+    // and the flare is still burning a few frames into the round end —
+    // while a round that ends on time leaves the stage alone.
+    const m24 = createMatch(577);
+    stageShot('airkick', m24);
+    if (m24.stage.koFlash <= 0.5) issues.push(`K.O. did not flare the stage (koFlash=${m24.stage.koFlash})`);
+    const m25 = createMatch(578);
+    startMatch(m25);
+    for (let f = 0; f < 95; f += 1) stepMatch(m25, idle(), idle());
+    m25.p1.hp = 60;
+    m25.p2.hp = 50;
+    m25.timeLeft = 0.05;
+    for (let f = 0; f < 10; f += 1) stepMatch(m25, idle(), idle());
+    if (m25.stage.koFlash !== 0) issues.push(`time-up round flared the stage (koFlash=${m25.stage.koFlash})`);
+    if (m25.phase !== 'roundEnd' || m25.endKind !== 'time') {
+      issues.push(`time-up round did not end on time (phase=${m25.phase} kind=${m25.endKind})`);
+    }
     renderMatch(ctx, match);
   } catch (err) {
     issues.push(`exception: ${err && err.message ? err.message : String(err)}`);
